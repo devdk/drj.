@@ -109,25 +109,43 @@ export function createDeviceStage(canvas: HTMLCanvasElement, opts: Options): Dev
   const rim2 = new THREE.PointLight(new THREE.Color(slides[opts.initial]!.accent), 18, 12, 1.6)
   rim2.position.set(-3.6, 0.6, -2)
   scene.add(rim2)
+  /* A neutral kicker from above and behind: it traces the top edges of the
+     lid and the phone frame in white, so the outlines separate from the
+     dark page whatever the project colour is. */
+  const kicker = new THREE.DirectionalLight(0xffffff, 1.6)
+  kicker.position.set(1.5, 6, -5)
+  scene.add(kicker)
 
   /* Materials. */
-  const aluminium = new THREE.MeshPhysicalMaterial({ color: 0x1c1e22, metalness: 1, roughness: 0.3, clearcoat: 0.4, clearcoatRoughness: 0.3 })
-  const deck = new THREE.MeshStandardMaterial({ color: 0x131417, metalness: 0.5, roughness: 0.5, envMapIntensity: 0.5 })
-  const keyMat = new THREE.MeshStandardMaterial({ color: 0x07080a, metalness: 0, roughness: 0.75, envMapIntensity: 0.3 })
-  const titanium = new THREE.MeshPhysicalMaterial({ color: 0x2b2d31, metalness: 1, roughness: 0.25, clearcoat: 0.6 })
-  const bezel = new THREE.MeshStandardMaterial({ color: 0x030304, metalness: 0, roughness: 0.55, envMapIntensity: 0.2 })
+  /* Space-grey aluminium and a lighter titanium phone frame: dark enough to
+     sit in the page, light enough that the silhouettes and edges read
+     against it (the first, near-black finish merged into the background).
+     The deck is a step darker than the shell and the keys darker again, so
+     the keyboard reads as a recess rather than a flat grey slab. */
+  const aluminium = new THREE.MeshPhysicalMaterial({ color: 0x6a6e75, metalness: 1, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: 1.25 })
+  const deck = new THREE.MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.85, roughness: 0.42, envMapIntensity: 0.9 })
+  const keyMat = new THREE.MeshStandardMaterial({ color: 0x0a0b0d, metalness: 0.1, roughness: 0.62, envMapIntensity: 0.5 })
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x4a4e54, metalness: 0.8, roughness: 0.28, envMapIntensity: 1 })
+  const titanium = new THREE.MeshPhysicalMaterial({ color: 0x8b8e94, metalness: 1, roughness: 0.26, clearcoat: 0.6, envMapIntensity: 1.3 })
+  /* Glossy black, like the glass-covered border of a real screen. */
+  const bezel = new THREE.MeshPhysicalMaterial({ color: 0x020203, metalness: 0, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 0.5 })
+  /* The cover glass. Transparent, and drawn last WITHOUT writing depth: when
+     it wrote depth, a rotation that changed the draw order let the glass
+     land first and hide the screen behind it, which is the "screen goes
+     blank after scrolling" bug. */
   const glass = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     metalness: 0,
     roughness: 0.05,
     transmission: 0,
     transparent: true,
-    opacity: 0.12,
+    opacity: 0.1,
     clearcoat: 1,
-    envMapIntensity: 1.4,
+    envMapIntensity: 1.2,
+    depthWrite: false,
   })
 
-  const disposables: { dispose: () => void }[] = [envTexture, pmrem, aluminium, deck, keyMat, titanium, bezel, glass]
+  const disposables: { dispose: () => void }[] = [envTexture, pmrem, aluminium, deck, keyMat, padMat, titanium, bezel, glass]
   const track = <T extends { dispose: () => void }>(x: T) => (disposables.push(x), x)
 
   /* Screens: two materials each so a slide change can cross-fade. */
@@ -151,7 +169,7 @@ export function createDeviceStage(canvas: HTMLCanvasElement, opts: Options): Dev
     })
   }
   const screenMat = () =>
-    track(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1 }))
+    track(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 1, depthWrite: false }))
 
   /* --- Laptop ------------------------------------------------------------ */
   const laptop = new THREE.Group()
@@ -174,7 +192,7 @@ export function createDeviceStage(canvas: HTMLCanvasElement, opts: Options): Dev
       keys.setMatrixAt(k++, m)
     }
   laptop.add(keys)
-  const pad = new THREE.Mesh(track(new RoundedBoxGeometry(1.1, 0.01, 0.62, 2, 0.04)), deck)
+  const pad = new THREE.Mesh(track(new RoundedBoxGeometry(1.1, 0.01, 0.62, 2, 0.04)), padMat)
   pad.position.set(0, 0.053, LD * 0.29)
   laptop.add(pad)
 
@@ -194,7 +212,12 @@ export function createDeviceStage(canvas: HTMLCanvasElement, opts: Options): Dev
     s.position.set(0, (LD - 0.04) / 2 + 0.03, 0.003 + i * 0.0005)
     lid.add(s)
   }
+  /* Fixed draw order on top of the opaque bodies: screen A, then B (the
+     one fading in), then the glass. Never left to depth sorting. */
+  laptopA.renderOrder = 1
+  laptopB.renderOrder = 2
   const laptopGlass = new THREE.Mesh(lidBezel.geometry, glass)
+  laptopGlass.renderOrder = 3
   laptopGlass.position.set(0, (LD - 0.04) / 2, 0.005)
   lid.add(laptopGlass)
   lid.rotation.x = -0.3 // opened to roughly 107°
@@ -218,7 +241,10 @@ export function createDeviceStage(canvas: HTMLCanvasElement, opts: Options): Dev
   const island = new THREE.Mesh(track(roundedRect(0.22, 0.06, 0.03)), bezel)
   island.position.set(0, PH / 2 - 0.1, 0.0452)
   phone.add(island)
+  phoneA.renderOrder = 1
+  phoneB.renderOrder = 2
   const phoneGlass = new THREE.Mesh(phoneBezel.geometry, glass)
+  phoneGlass.renderOrder = 3
   phoneGlass.position.z = 0.0455
   phone.add(phoneGlass)
 
@@ -348,15 +374,31 @@ export function createDeviceStage(canvas: HTMLCanvasElement, opts: Options): Dev
   canvas.addEventListener('pointerup', onPointerUp)
   canvas.addEventListener('pointercancel', onPointerUp)
 
+  /* Ends any slide change in progress at once, so a new one always starts
+     from a settled state: one screen fully shown, the other hidden. Without
+     this, a second change arriving mid-fade (or while the stage was paused
+     off screen) loaded its screens into the material still fading in. */
+  function settle() {
+    if (!transition) return
+    front = front === 'A' ? 'B' : 'A'
+    opacity(front, 1)
+    opacity(front === 'A' ? 'B' : 'A', 0)
+    accentFrom.copy(accentTo)
+    rim.color.copy(accentTo)
+    rim2.color.copy(accentTo)
+    transition = null
+  }
+
   /* --- Loop -------------------------------------------------------------- */
-  const clock = new THREE.Clock()
+  const clock = new THREE.Timer()
   let px = 0
   let py = 0
 
   function frame() {
     raf = 0
     if (disposed) return
-    const t = clock.getElapsedTime()
+    clock.update()
+    const t = clock.getElapsed()
     const now = performance.now()
 
     /* Slide transition: turn away, swap at the midpoint, turn back. */
@@ -402,9 +444,21 @@ export function createDeviceStage(canvas: HTMLCanvasElement, opts: Options): Dev
     if (!raf && visible && !disposed) raf = requestAnimationFrame(frame)
   }
 
-  /* First paint once the first slide's screens are in. */
-  setScreens(current, 'A').then(() => {
+  /* First paint once the first slide's screens are in. If the visitor (or
+     the auto-cycle) chose another slide while they loaded, paint that one. */
+  let ready = false
+  const first = current
+  setScreens(first, 'A').then(async () => {
     if (disposed) return
+    if (current !== first) {
+      await setScreens(current, 'A')
+      if (disposed) return
+      accentFrom.set(slides[current]!.accent)
+      accentTo.copy(accentFrom)
+      rim.color.copy(accentFrom)
+      rim2.color.copy(accentFrom)
+    }
+    ready = true
     opacity('A', 1)
     opacity('B', 0)
     kick()
@@ -418,13 +472,21 @@ export function createDeviceStage(canvas: HTMLCanvasElement, opts: Options): Dev
   return {
     setSlide(index) {
       if (index === current || !slides[index]) return
-      const back = front === 'A' ? 'B' : 'A'
       current = index
-      accentTo.set(slides[index]!.accent)
+      if (!ready) return // the first paint picks up `current`
+      settle()
+      const back = front === 'A' ? 'B' : 'A'
       void setScreens(index, back).then(() => {
         if (disposed || current !== index) return
-        transition = { from: 0, to: index, start: performance.now() }
-        kick()
+        settle()
+        /* The back screen may have been re-targeted by a newer change that
+           then lost the race; make sure it shows this slide. */
+        return setScreens(index, front === 'A' ? 'B' : 'A').then(() => {
+          if (disposed || current !== index) return
+          accentTo.set(slides[index]!.accent)
+          transition = { from: 0, to: index, start: performance.now() }
+          kick()
+        })
       })
     },
     setScroll(progress) {
