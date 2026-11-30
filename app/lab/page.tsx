@@ -7,7 +7,7 @@ import { EmbeddingMap } from '@/components/lab/EmbeddingMap'
 import { Sampling } from '@/components/lab/Sampling'
 import { Tokenizer } from '@/components/lab/Tokenizer'
 import { LAB_POINTS, BPE_STATS, PCA_EXPLAINED_VARIANCE } from '@/content/lab-data'
-import { PageHero } from '@/components/sections/PageHero'
+import { encode, preTokenise } from '@/lib/bpe'
 
 /* ==========================================================================
    LAB
@@ -60,25 +60,64 @@ const INSTRUMENTS = [
   },
 ]
 
+const LAB_TITLE = 'Anyone can bolt a chatbot onto a website.'
+const LAB_TOKENS = encode(LAB_TITLE)
+/* The same tokens, encoded word by word (exactly how the encoder works
+   internally) and numbered across the sentence for the stagger. */
+const LAB_WORDS = (() => {
+  let i = 0
+  return preTokenise(LAB_TITLE).map((word) => encode(word).map((t) => ({ text: t.text, i: i++ })))
+})()
+
 export default function LabPage() {
   return (
     <>
       <JsonLd graph={[webPage('WebPage', '/lab', PAGE_SEO.lab), breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Lab', path: '/lab' }])]} />
-    <PageHero
-      eyebrow="Lab"
-      before="Anyone can bolt a"
-      highlight="chatbot"
-      after=" onto a website."
-      lead={
-        <>
-          Understanding what happens inside one is a different job. These three instruments run
-          the real arithmetic — the same tokeniser, the same projection and the same sampling a
-          language model does — on this site&rsquo;s own {LAB_POINTS.length} chunks of content.
-          Where something is approximated, it says so on screen.
-        </>
-      }
-      flush
-    />
+    <section aria-labelledby="lab-heading" className="relative pt-32 sm:pt-40">
+      <Container>
+        {/* The heading, run through the same tokeniser as the first
+            instrument below, at build time: each chip is one token, exactly
+            as that vocabulary splits it. The words a site about websites
+            has seen often come out whole; "chatbot" does not. */}
+        <h1
+          id="lab-heading"
+          aria-label={LAB_TITLE}
+          className="text-h1 max-w-5xl font-medium text-ink"
+        >
+          {/* Grouped by word so a line never breaks inside one: the tokens
+              show where the model splits a word, the line breaks where a
+              reader would. */}
+          {LAB_WORDS.map((word, w) => (
+            <span key={w} aria-hidden="true" className="inline-block whitespace-nowrap">
+              {word.map(({ text, i }) => (
+                <span
+                  key={i}
+                  className="lab-token"
+                  data-tint={i % 2 === 0 ? 'a' : 'b'}
+                  style={{ '--i': i } as React.CSSProperties}
+                >
+                  {text}
+                </span>
+              ))}
+            </span>
+          ))}
+        </h1>
+        <p data-hero-fade style={{ '--hero-index': 1 } as React.CSSProperties} className="mt-5 text-[0.875rem] text-ink-3">
+          That sentence is {LAB_TOKENS.length} tokens and {LAB_TITLE.length} characters, split by the
+          tokeniser on this page, which learned its vocabulary from this site alone.
+        </p>
+        <p
+          data-hero-fade
+          style={{ '--hero-index': 2 } as React.CSSProperties}
+          className="text-body-lg mt-10 max-w-2xl text-ink-2"
+        >
+          Understanding what happens inside one is a different job. These three instruments run the real arithmetic, the same tokeniser,
+          projection and sampling a language model does, on this site&rsquo;s own{' '}
+          {LAB_POINTS.length} chunks of content. Where something is approximated, it says so on
+          screen.
+        </p>
+      </Container>
+    </section>
     <Section className="pt-14 sm:pt-16">
       <Container>
         <div className="space-y-14">

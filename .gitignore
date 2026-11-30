@@ -16,7 +16,7 @@ captures/
 
 # Private working notes, and the local list of terms the disclosure gate
 # blocks (see scripts/check-content.ts). Neither belongs in a public repo.
-dev/
+/dev/
 scripts/disclosure.local.json
 
 .env

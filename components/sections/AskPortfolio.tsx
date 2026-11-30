@@ -52,7 +52,7 @@ export function AskPortfolio() {
               id="ask-heading"
               className="text-[clamp(2.25rem,1.4rem+3.2vw,4rem)] font-medium leading-[1] tracking-[-0.035em] text-ink"
             >
-              No model. <span className="hl">No</span> hallucination.
+              No model. <em className="serif-em">No</em> hallucination.
             </h2>
             <p className="text-body-lg mt-6 max-w-md text-ink-2">
               It answers by quoting this site, and says so when the answer isn&rsquo;t here.

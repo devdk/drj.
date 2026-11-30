@@ -111,16 +111,9 @@ export function Cursor() {
       className="pointer-events-none fixed inset-0 z-[500] transition-opacity duration-[var(--duration-ui)]"
       style={{ opacity: seenPointer ? 1 : 0 }}
     >
-      {/* Ambient glow — the single interactive background layer.
-          A fixed-size radial, translated. Not a particle system. */}
-      <div ref={glowRef} className="absolute left-0 top-0 will-change-transform">
-        <div
-          className="size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-60"
-          style={{
-            background: 'radial-gradient(circle, rgb(0 226 228 / 0.055), transparent 62%)',
-          }}
-        />
-      </div>
+      {/* The ambient glow that used to trail the pointer is gone (no glows on
+          this site); the element stays as the position the effect writes to. */}
+      <div ref={glowRef} className="absolute left-0 top-0" />
 
       {/* Cursor states — three fixed-size layers, scaled. */}
       <div ref={wrapRef} className="absolute left-0 top-0 will-change-transform">

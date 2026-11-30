@@ -58,13 +58,13 @@ export function ThinkingTeaser() {
               </h3>
               <dl className="mt-5 space-y-3 text-[0.875rem]">
                 <div>
-                  <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-3">
+                  <dt className="text-[0.8125rem] text-ink-3">
                     Chose
                   </dt>
                   <dd className="mt-0.5 text-ink-2">{decision.chose}</dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-3">
+                  <dt className="text-[0.8125rem] text-ink-3">
                     Traded away
                   </dt>
                   <dd className="mt-0.5 line-clamp-3 text-ink-2">{decision.tradeoff}</dd>
@@ -93,13 +93,13 @@ export function ThinkingTeaser() {
               </h3>
               <dl className="mt-5 space-y-3 text-[0.875rem]">
                 <div>
-                  <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-3">
+                  <dt className="text-[0.8125rem] text-ink-3">
                     Symptom
                   </dt>
                   <dd className="mt-0.5 line-clamp-3 text-ink-2">{incident.symptom}</dd>
                 </div>
                 <div>
-                  <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.06em] text-ink-3">
+                  <dt className="text-[0.8125rem] text-ink-3">
                     Lesson
                   </dt>
                   <dd className="mt-0.5 line-clamp-2 text-ink-2">{incident.lesson}</dd>

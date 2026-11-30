@@ -31,7 +31,7 @@ export function Process() {
     <section
       id="chapter-process"
       aria-labelledby="process-heading"
-      className="process-aurora relative isolate overflow-clip py-[calc(var(--spacing-section)*1.25)]"
+      className="relative isolate overflow-clip py-[calc(var(--spacing-section)*1.25)]"
     >
       <Container className="relative">
         <ProcessJourney stages={[...site.process]} />

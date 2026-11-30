@@ -4,8 +4,8 @@ import Link from 'next/link'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Container, cx } from '@/components/primitives'
 import { Tilt } from './Tilt'
-import { CanvasText } from '@/components/ui/canvas-text'
-import { WORD_BASE, WORD_LINES } from '@/components/ui/highlight-word'
+import { Hero3D } from './Hero3D'
+import type { StageSlide } from '@/components/three/deviceStage'
 
 /* ==========================================================================
    HERO SHOWCASE — the headline and the work as one object
@@ -19,8 +19,8 @@ import { WORD_BASE, WORD_LINES } from '@/components/ui/highlight-word'
 
    ── THREE DETAILS THAT ARE THE WHOLE POINT ────────────────────────────────
 
-   1. The word is drawn in moving light (components/ui/canvas-text), and its
-      slot resizes to each word — measured, not guessed. Width is measured
+   1. The word is set in the serif italic (the site's one emphasis device),
+      and its slot resizes to each word — measured, not guessed. Width is measured
       once the webfont has loaded, because measuring the fallback font
       produces a slot that is wrong by a few pixels on every word, which is
       the kind of wrong people feel without being able to name. This took
@@ -68,10 +68,13 @@ export function HeroShowcase({
   items,
   pill,
   actions,
+  stageSlides,
 }: {
   items: HeroItem[]
   pill: ReactNode
   actions: ReactNode
+  /** The 3D stage's screens per item, in the same order. Absent = deck only. */
+  stageSlides?: StageSlide[]
 }) {
   const n = items.length
   const [active, setActive] = useState(0)
@@ -83,6 +86,9 @@ export function HeroShowcase({
   const [hovering, setHovering] = useState(false)
   const [visible, setVisible] = useState(true)
   const [cycle, setCycle] = useState(0)
+  /* True once the 3D stage has drawn its first frame; the image deck then
+     steps back and the devices take the stage. */
+  const [stage3d, setStage3d] = useState(false)
   /* The card that just left the front. It is dealt off the top of the deck
      (forward and down, fading) instead of jumping to the back, then settles
      into the back slot while invisible. */
@@ -179,8 +185,10 @@ export function HeroShowcase({
       id="chapter-identity"
       onPointerMove={onPointerMove}
       className="hero-section relative overflow-hidden pt-28 sm:pt-36"
+      /* The light behind the devices takes the colour of the project on
+         stage (a registered property, so it fades between them). */
+      style={stageSlides?.[active] ? ({ '--stage-accent': stageSlides[active]!.accent } as React.CSSProperties) : undefined}
     >
-      <div aria-hidden="true" className="hero-spotlight pointer-events-none absolute inset-0" />
 
       <Container className="relative">
         <div data-hero-fade style={{ '--hero-index': 0 } as React.CSSProperties} className="mb-9">
@@ -211,7 +219,7 @@ export function HeroShowcase({
               frame's corner handles are not clipped by the mask. */}
           <span data-hero-line className="block overflow-hidden px-1 pb-[0.09em] pt-[0.14em]" style={{ '--hero-index': 0 } as React.CSSProperties}>
             <span className="block whitespace-nowrap">
-              <span className="text-ink-2">I build the </span>
+              <span>I build the </span>
               <span
                 className="relative inline-block align-baseline text-ink transition-[width] duration-[650ms] ease-[var(--ease-cinematic)]"
                 style={widths ? { width: `${widths[active]}px` } : undefined}
@@ -228,27 +236,14 @@ export function HeroShowcase({
                         : 'translate-y-[0.32em] opacity-0 blur-[6px]',
                     )}
                   >
-                    {/* Only the word on show animates; the rest hold a still
-                        frame, so four canvases never run at once. */}
-                    <CanvasText
-                      text={it.word}
-                      paused={i !== active}
-                      backgroundClassName={WORD_BASE}
-                      colors={WORD_LINES}
-                      lineGap={5}
-                      lineWidth={1.5}
-                      curveIntensity={42}
-                      animationDuration={14}
-                    />
+                    <em className="serif-em">{it.word}</em>
                   </span>
                 ))}
               </span>
             </span>
           </span>
           <span data-hero-line className="block overflow-hidden px-1 pb-[0.1em]" style={{ '--hero-index': 1 } as React.CSSProperties}>
-            <span className="block text-ink-2">
-              your business <span className="text-ink">runs on.</span>
-            </span>
+            <span className="block">your business runs on.</span>
           </span>
 
           {/* The measurer: every word, in the headline's own font, invisible. */}
@@ -259,7 +254,7 @@ export function HeroShowcase({
                 ref={(node) => {
                   measureRefs.current[i] = node
                 }}
-                className="inline-block"
+                className="serif-em inline-block"
               >
                 {it.word}
               </span>
@@ -298,11 +293,11 @@ export function HeroShowcase({
                   aria-controls="hero-stage"
                   tabIndex={selected ? 0 : -1}
                   onClick={() => choose(i)}
-                  className="group relative min-w-0 flex-1 px-3 pb-3.5 pt-1 text-left sm:w-[8.5rem] sm:flex-none"
+                  className="group relative min-w-0 flex-1 px-1.5 pb-3.5 pt-1 text-left sm:w-[8.5rem] sm:flex-none sm:px-3"
                 >
                   <span
                     className={cx(
-                      'block truncate font-mono text-[0.625rem] uppercase tracking-[0.12em] transition-colors duration-300',
+                      'block truncate text-[0.75rem] capitalize transition-colors duration-300',
                       selected ? 'text-accent-bright' : 'text-ink-3',
                     )}
                   >
@@ -310,13 +305,13 @@ export function HeroShowcase({
                   </span>
                   <span
                     className={cx(
-                      'mt-0.5 block text-[0.8125rem] leading-snug transition-colors duration-300 sm:truncate sm:text-[0.875rem]',
+                      'mt-0.5 block truncate whitespace-nowrap text-[0.75rem] leading-snug transition-colors duration-300 sm:text-[0.875rem]',
                       selected ? 'text-ink' : 'text-ink-2 group-hover:text-ink',
                     )}
                   >
                     {it.title}
                   </span>
-                  <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 overflow-hidden rounded-full bg-hairline-strong">
+                  <span aria-hidden="true" className="absolute inset-x-1.5 bottom-0 h-0.5 sm:inset-x-3 overflow-hidden rounded-full bg-hairline-strong">
                     {selected ? (
                       mode === 'auto' ? (
                         <span
@@ -350,19 +345,26 @@ export function HeroShowcase({
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-[8%] top-[6%] h-[75%] rounded-full opacity-70 blur-3xl"
-          style={{
-            background:
-              'radial-gradient(closest-side, color-mix(in oklab, var(--color-accent) 42%, transparent), transparent)',
-          }}
+          className="hero-stage-light pointer-events-none absolute inset-x-[8%] top-[6%] h-[75%] rounded-full opacity-60 blur-3xl"
         />
 
         <div
           id="hero-stage"
           role="tabpanel"
           aria-labelledby={`hero-tab-${current.slug}`}
-          className="relative mt-[7%] aspect-[16/10] [perspective:2200px]"
+          className="relative aspect-square [perspective:2200px] sm:mt-[3%] sm:aspect-[16/10]"
         >
+          {stageSlides ? <Hero3D slides={stageSlides} active={active} onReady={() => setStage3d(true)} /> : null}
+
+          {/* Once the devices are on stage, the deck is retired from sight and
+              from the accessibility tree; one plain link to the case study
+              takes its place, below. */}
+          <div
+            className="absolute inset-0 transition-opacity duration-700"
+            style={stage3d ? { opacity: 0, pointerEvents: 'none' } : undefined}
+            aria-hidden={stage3d || undefined}
+            inert={stage3d || undefined}
+          >
           {items.map((it, i) => {
             const depth = (i - active + n) % n
             const front = depth === 0
@@ -387,11 +389,35 @@ export function HeroShowcase({
               </div>
             )
           })}
+          </div>
+
+        </div>
+
+        {/* Under the devices, in flow, with its row reserved from the start so
+            nothing moves when the 3D arrives. Until then the deck's own link
+            does this job and the row stays empty. */}
+        <div
+          className={cx(
+            'relative z-[60] -mt-2 flex min-h-11 flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:-mt-[6%]',
+            !stage3d && 'invisible',
+          )}
+          aria-hidden={!stage3d || undefined}
+          inert={!stage3d || undefined}
+        >
+              <Link
+                href={current.href ?? '/#chapter-work'}
+                className="inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-canvas-2/80 px-4 py-2 text-[0.875rem] text-ink backdrop-blur transition-colors hover:border-accent"
+              >
+                {current.title}: read the case study <span aria-hidden="true">→</span>
+              </Link>
+              <span aria-hidden="true" className="text-[0.8125rem] text-ink-3">
+                <span className="serif-em text-[1.05em]">drag</span> to turn them
+              </span>
         </div>
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-50 h-48 bg-gradient-to-b from-transparent to-canvas"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-50 h-32 bg-gradient-to-b from-transparent to-canvas"
         />
       </div>
     </section>

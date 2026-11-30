@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { site, build, CV_PDF } from '@/lib/site.config'
 import { Container } from '@/components/primitives'
 import { LocalClock } from './LocalClock'
-import { FooterWordmark } from './FooterWordmark'
 import { CvViewer } from '@/components/interactive/CvViewer'
 
 /* ==========================================================================
@@ -154,11 +153,7 @@ export function Footer() {
           </p>
         </div>
       </Container>
-
-      {/* ── The name, edge to edge ─────────────────────────────────────── */}
-      <div className="pb-6">
-        <FooterWordmark word={site.shortName.toUpperCase()} />
-      </div>
+      <div className="pb-10" />
     </footer>
   )
 }

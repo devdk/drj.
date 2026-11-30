@@ -21,31 +21,11 @@ export function Background() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
     >
-      {/* 1 — ambient depth. Two offset radials, warm-free, very low alpha. */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(80rem 50rem at 50% -10%, rgb(0 226 228 / 0.07), transparent 60%),' +
-            'radial-gradient(60rem 40rem at 85% 15%, rgb(0 226 228 / 0.035), transparent 55%),' +
-            'radial-gradient(70rem 60rem at 10% 90%, rgb(255 255 255 / 0.025), transparent 60%)',
-        }}
-      />
-
-      {/* 2 — technical grid, radially masked so it never reads as wallpaper. */}
-      <div
-        className="absolute inset-0 opacity-[0.5]"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgb(244 246 247 / 0.045) 1px, transparent 1px),' +
-            'linear-gradient(to bottom, rgb(244 246 247 / 0.045) 1px, transparent 1px)',
-          backgroundSize: '64px 64px',
-          maskImage:
-            'radial-gradient(ellipse 120% 80% at 50% 0%, black 20%, transparent 75%)',
-          WebkitMaskImage:
-            'radial-gradient(ellipse 120% 80% at 50% 0%, black 20%, transparent 75%)',
-        }}
-      />
+      {/* No coloured glows and no grid: the page is dark paper with a grain,
+          and colour arrives only with the work itself (project screens, the
+          hero light in the project's own colour). Glow-on-black with a
+          technical grid is the default look of a generated landing page,
+          which is exactly what this site must not resemble. */}
 
       {/* 3 — noise. Inline SVG data URI: no request, no layout cost.
              Kept very low opacity; it exists to kill gradient banding. */}

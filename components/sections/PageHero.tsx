@@ -61,8 +61,6 @@ export function PageHero({
       aria-labelledby={headingId}
       className={cx('page-hero relative overflow-clip pt-32 sm:pt-40', !flush && 'pb-16 sm:pb-20', className)}
     >
-      <div aria-hidden="true" className="page-hero-glow pointer-events-none absolute inset-0" />
-
       <Container className="relative">
         {top ? (
           <div data-hero-fade style={{ '--hero-index': 0 } as React.CSSProperties} className="mb-10">
@@ -73,8 +71,8 @@ export function PageHero({
         {eyebrow ? (
           <div data-hero-fade style={{ '--hero-index': 0 } as React.CSSProperties} className="mb-8">
             {typeof eyebrow === 'string' ? (
-              <span className="inline-flex items-center gap-2.5 rounded-full border border-hairline bg-canvas-2/60 py-1.5 pl-3 pr-4 text-[0.8125rem] text-ink-2">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-accent-bright" />
+              <span className="inline-flex items-center gap-3 text-[0.875rem] text-ink-3">
+                <span aria-hidden="true" className="h-px w-6 bg-accent" />
                 {eyebrow}
               </span>
             ) : (
@@ -89,12 +87,12 @@ export function PageHero({
         >
           <span data-hero-line className="block overflow-hidden pb-[0.12em] pt-[0.04em]" style={{ '--hero-index': 1 } as React.CSSProperties}>
             <span className="block">
-              {before ? <span className="text-ink-2">{before}</span> : null}
+              {before ? <span>{before}</span> : null}
               {before && highlight ? ' ' : null}
               {highlight ? <HighlightWord>{highlight}</HighlightWord> : null}
               {/* Rendered exactly as given: pass " behind each one." with its
                   leading space, or "?" without one. */}
-              {after ? <span className={highlight ? 'text-ink-2' : undefined}>{after}</span> : null}
+              {after ? <span>{after}</span> : null}
             </span>
           </span>
         </h1>

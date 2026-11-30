@@ -99,7 +99,7 @@ export function WebsitesMarquee() {
             const body = (
               <>
                 <span className="block text-[0.9375rem] font-medium text-ink">{site.client ?? site.title}</span>
-                <span className="mt-1 block font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-ink-3">
+                <span className="mt-1 block text-[0.8125rem] text-ink-3">
                   {CATEGORY_LABELS[site.category]}
                   {host ? ` · ${host}` : ''}
                 </span>
@@ -132,7 +132,7 @@ export function WebsitesMarquee() {
             >
               <span>
                 <span className="block text-[0.9375rem] font-medium text-accent">Yours next</span>
-                <span className="mt-1 block font-mono text-[0.6875rem] uppercase tracking-[0.08em] text-ink-3">
+                <span className="mt-1 block text-[0.8125rem] text-ink-3">
                   Start a project
                 </span>
               </span>

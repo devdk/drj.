@@ -165,7 +165,7 @@ export function Meta({
   return (
     <Tag
       className={cx(
-        'font-mono text-meta tracking-[0.02em] text-ink-3 uppercase',
+        'text-[0.8125rem] text-ink-3',
         className,
       )}
     >

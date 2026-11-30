@@ -54,7 +54,7 @@ function Lead({ project }: { project: Project }) {
   return (
     <article className="surface-2 grid overflow-hidden rounded-[var(--radius-xl)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
       <div className="flex flex-col p-7 sm:p-10">
-        <p className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-ink-3">
+        <p className="text-[0.8125rem] text-ink-3">
           {CATEGORY_LABELS[project.category]} · {project.year}
           {project.client ? ` · ${project.client}` : ''}
         </p>
@@ -103,14 +103,11 @@ function WorkCard({ project, position }: { project: Project; position: number })
             <div className="h-full w-full transition-transform duration-700 ease-[var(--ease-ui)] group-hover/card:scale-[1.035]">
               <ProjectVisual project={project} sizes="(min-width: 768px) 45vw, 100vw" />
             </div>
-            <span className="absolute left-4 top-4 rounded-full bg-canvas/80 px-2.5 py-1 font-mono text-[0.6875rem] text-ink backdrop-blur-[2px]">
-              {String(position).padStart(2, '0')}
-            </span>
           </div>
         </CardItem>
 
         <div className="flex flex-1 flex-col p-6 [transform-style:preserve-3d]">
-          <CardItem as="p" translateZ={18} className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-ink-3">
+          <CardItem as="p" translateZ={18} className="text-[0.8125rem] text-ink-3">
             {CATEGORY_LABELS[project.category]} · {project.year}
           </CardItem>
           <CardItem as="h3" translateZ={30} className="mt-3 text-[1.375rem] font-medium leading-tight tracking-[-0.015em] text-ink">

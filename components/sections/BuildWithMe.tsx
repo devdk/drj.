@@ -83,7 +83,16 @@ const STEPS = [
   { key: 'timeline' as const, question: 'What is the timeline?', options: site.qualifier.timelines },
 ]
 
-export function BuildWithMe() {
+export function BuildWithMe({
+  asPage = false,
+  aside,
+}: {
+  /** On /contact this IS the page's opening: an h1, clear of the nav. */
+  asPage?: boolean
+  /** Extra content under the promises (the direct routes, on /contact). */
+  aside?: React.ReactNode
+} = {}) {
+  const Heading = asPage ? 'h1' : 'h2'
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Answers>(EMPTY)
   const [submitted, setSubmitted] = useState(false)
@@ -146,7 +155,7 @@ export function BuildWithMe() {
   }
 
   return (
-    <Section id="chapter-contact" aria-labelledby="build-heading">
+    <Section id="chapter-contact" aria-labelledby="build-heading" className={asPage ? 'pt-32 sm:pt-40' : undefined}>
       <Container>
         {/* Heading beside the form rather than above it. The closing section
             of the page should feel like the start of a conversation, and a
@@ -154,9 +163,9 @@ export function BuildWithMe() {
             reads as "here is what happens next, and here is where to start". */}
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <h2 id="build-heading" className="text-[clamp(2.25rem,1.4rem+3.2vw,4rem)] font-medium leading-[1] tracking-[-0.035em] text-ink">
-            What are you trying to <span className="hl">build</span>?
-          </h2>
+          <Heading id="build-heading" className="text-[clamp(2.25rem,1.4rem+3.2vw,4rem)] font-medium leading-[1] tracking-[-0.035em] text-ink">
+            What are you trying to <em className="serif-em">build</em>?
+          </Heading>
           <p className="text-body-lg mt-6 max-w-md text-ink-2">
             Four questions. You get a suggested approach before you send anything.
           </p>
@@ -174,9 +183,10 @@ export function BuildWithMe() {
               </li>
             ))}
           </ul>
+          {aside}
         </div>
 
-        <div className="frame-glow overflow-hidden rounded-[var(--radius-xl)] lg:self-start">
+        <div className="overflow-hidden rounded-[var(--radius-xl)] border border-hairline-strong bg-canvas-2 lg:self-start">
           {/* Progress */}
           <div className="flex items-center justify-between gap-4 border-b border-hairline px-6 py-4">
             <Meta>

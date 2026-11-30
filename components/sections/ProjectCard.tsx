@@ -5,6 +5,7 @@ import { CATEGORY_LABELS } from '@/lib/content'
 import { Arrow, Meta, Pill, cx } from '@/components/primitives'
 import { isPlaceholder } from '@/lib/schema'
 import { FeaturedImage, hasFeaturedImage } from '@/components/sections/FeaturedImage'
+import { PIPELINES, Pipeline } from '@/components/sections/ProjectVisual'
 
 /* ==========================================================================
    PROJECT CARD  (spec §13)
@@ -23,52 +24,6 @@ import { FeaturedImage, hasFeaturedImage } from '@/components/sections/FeaturedI
    Sizes support the asymmetric layout the spec asked for ("mix large cards,
    horizontal cards, full-width, compact — avoid a monotonous grid").
    ========================================================================== */
-
-/** Deterministic hash so a project's visual signature is stable across
-    builds and never depends on array order. */
-function hash(input: string): number {
-  let h = 2166136261
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i)
-    h = Math.imul(h, 16777619)
-  }
-  return Math.abs(h)
-}
-
-function Signature({ slug, dense = false }: { slug: string; dense?: boolean }) {
-  const seed = hash(slug)
-  const rows = dense ? 4 : 6
-  const cols = dense ? 8 : 12
-
-  return (
-    <svg
-      viewBox={`0 0 ${cols * 10} ${rows * 10}`}
-      className="h-full w-full"
-      aria-hidden="true"
-      preserveAspectRatio="xMidYMid slice"
-    >
-      {Array.from({ length: rows * cols }).map((_, i) => {
-        const bit = (seed >> i % 31) & 1
-        const alt = (seed >> ((i * 7) % 29)) & 3
-        if (!bit) return null
-        const x = (i % cols) * 10
-        const y = Math.floor(i / cols) * 10
-        return (
-          <rect
-            key={i}
-            x={x + 2}
-            y={y + 2}
-            width={6}
-            height={6}
-            rx={alt === 0 ? 3 : 1}
-            fill="#00E2E4"
-            opacity={0.06 + (alt / 3) * 0.16}
-          />
-        )
-      })}
-    </svg>
-  )
-}
 
 /* --------------------------------------------------------------------------
    WHERE A CARD GOES
@@ -152,27 +107,27 @@ export function ProjectCard({
             className="absolute inset-0 size-full transition-transform duration-[var(--duration-slow)] ease-[var(--ease-ui)] group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="absolute inset-0 opacity-70 transition-opacity duration-[var(--duration-ui)] group-hover:opacity-100">
-            <Signature slug={project.slug} dense={size === 'sm'} />
+          <div className="absolute inset-0">
+            {/* No screenshot: the pipeline it runs, if it has one; otherwise
+                the band stays plain rather than drawing a pattern that
+                reads as an image that failed to load. */}
+            {PIPELINES[project.slug] ? <Pipeline steps={PIPELINES[project.slug]!} /> : null}
           </div>
         )}
         {/* Vignette, lighter over a photograph than over a sparse generated
             mark: at the original strength it read as a dirty screenshot rather
             than as depth. */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background: hasFeaturedImage(project.slug)
-              ? 'linear-gradient(to top, rgb(8 9 10 / 0.55) 0%, rgb(8 9 10 / 0.12) 45%, transparent 100%)'
-              : 'radial-gradient(120% 100% at 50% 0%, transparent 30%, rgb(8 9 10 / 0.85) 100%)',
-          }}
-        />
-        <div className="absolute left-4 top-4 flex items-center gap-2">
-          <Meta className="normal-case tracking-[0.08em]">
-            {String(position ?? project.order).padStart(2, '0')}
-          </Meta>
-          {project.status === 'nda' ? <Pill>Under NDA</Pill> : null}
-        </div>
+        {hasFeaturedImage(project.slug) ? (
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{ background: 'linear-gradient(to top, rgb(8 9 10 / 0.55) 0%, rgb(8 9 10 / 0.12) 45%, transparent 100%)' }}
+          />
+        ) : null}
+        {project.status === 'nda' ? (
+          <div className="absolute left-4 top-4">
+            <Pill>Under NDA</Pill>
+          </div>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">

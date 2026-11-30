@@ -62,22 +62,25 @@ export default function AboutPage() {
           <h2 id="story-heading" className="sr-only">
             Background
           </h2>
-          <div data-reveal-group className="grid gap-4 md:grid-cols-2">
-            {site.about.sections.map((section, i) => (
-              <Surface key={section.heading} level={2} data-reveal className="p-6 sm:p-8">
-                <Meta className="mb-5 block">
-                  {String(i + 1).padStart(2, '0')}
-                </Meta>
-                <h3 className="text-h3 font-medium text-ink">{section.heading}</h3>
+          <div data-reveal-group className="border-b border-hairline-strong">
+            {site.about.sections.map((section) => (
+              <div
+                key={section.heading}
+                data-reveal
+                className="grid gap-x-12 gap-y-4 border-t border-hairline-strong py-10 sm:py-12 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.5fr)]"
+              >
+                <h3 className="serif-em text-[clamp(1.875rem,1.4rem+1.6vw,2.75rem)] leading-[1.05] text-ink">
+                  {section.heading}
+                </h3>
                 <p
                   className={cx(
-                    'mt-4 text-[1rem] leading-relaxed',
+                    'max-w-2xl text-[1.0625rem] leading-relaxed',
                     isPlaceholder(section.body) ? 'text-ink-3' : 'text-ink-2',
                   )}
                 >
                   {section.body}
                 </p>
-              </Surface>
+              </div>
             ))}
           </div>
         </Container>

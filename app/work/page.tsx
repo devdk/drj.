@@ -16,6 +16,8 @@ import {
   CATEGORY_LABELS,
   getCaseStudySlugs,
   getProject,
+  projects,
+  hasProjectPage,
 } from '@/lib/content'
 import {
   ButtonLink,
@@ -29,7 +31,9 @@ import {
 } from '@/components/primitives'
 import { ProjectCard } from '@/components/sections/ProjectCard'
 import { WorkMap } from '@/components/sections/WorkMap'
-import { PageHero } from '@/components/sections/PageHero'
+import { WorkIndex, type IndexItem } from '@/components/interactive/WorkIndex'
+import { hasFeaturedImage } from '@/components/sections/FeaturedImage'
+import { PIPELINES } from '@/components/sections/ProjectVisual'
 
 /* ==========================================================================
    WORK INDEX
@@ -367,6 +371,24 @@ async function FilteredWork({ searchParams }: { searchParams: Promise<WorkSearch
 
 
 
+/* The index at the top of the page: every project with a page, newest work
+   first, named the way people say it ("SATCHEL", not "SATCHEL — Practice
+   CRM"). */
+function indexItems(): IndexItem[] {
+  return projects
+    .filter(hasProjectPage)
+    .sort((a, b) => b.year - a.year || a.order - b.order)
+    .map((p) => ({
+      slug: p.slug,
+      name: p.title.split(' — ')[0]!,
+      kind: CATEGORY_LABELS[p.category],
+      year: p.year,
+      href: `/work/${p.slug}`,
+      image: hasFeaturedImage(p.slug),
+      steps: PIPELINES[p.slug],
+    }))
+}
+
 export default function WorkPage({ searchParams }: { searchParams: Promise<WorkSearchParams> }) {
   return (
     <>
@@ -384,13 +406,22 @@ export default function WorkPage({ searchParams }: { searchParams: Promise<WorkS
           }),
           breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Work', path: '/work' }]),
         ]} />
-      <PageHero
-        eyebrow="Work"
-        before="Every project, and the"
-        highlight="reasoning"
-        after=" behind each one."
-        lead="Websites, stores, applications and tools — filter by the kind of work or by technology. Every filtered view is a link you can share."
-      />
+<section aria-labelledby="work-heading" className="relative pb-16 pt-32 sm:pb-24 sm:pt-40">
+        <Container>
+          <div data-hero-fade style={{ '--hero-index': 0 } as React.CSSProperties} className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-end">
+            <h1 id="work-heading" className="text-h2 max-w-2xl font-medium text-ink">
+              Every project, and the <em className="serif-em">reasoning</em> behind each one.
+            </h1>
+            <p className="max-w-md text-[1rem] leading-relaxed text-ink-2">
+              Websites, stores, applications and tools. Pick one by name, or filter below by the
+              kind of work or by technology; every filtered view is a link you can share.
+            </p>
+          </div>
+          <div data-hero-fade style={{ '--hero-index': 1 } as React.CSSProperties} className="mt-12 border-t border-hairline-strong pt-10 sm:mt-16">
+            <WorkIndex items={indexItems()} />
+          </div>
+        </Container>
+      </section>
 
       <Suspense
         fallback={

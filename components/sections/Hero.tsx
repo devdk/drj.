@@ -38,6 +38,14 @@ import { ProjectVisual } from '@/components/sections/ProjectVisual'
 /* `label` is what the tab shows — the product's own name where it has one,
    because "SATCHEL" is the thing that was built and "Fordham Finance Group"
    is who it was built for, and a tab has room for one of them. */
+/* Rim-light colour per project in the 3D stage, from each brand's own palette. */
+const ACCENT: Record<string, string> = {
+  virtuoso: '#8b5cf6',
+  zyvren: '#e9dcc4',
+  'allure-dental': '#3b82f6',
+  crm: '#e5132b',
+}
+
 const SEQUENCE: { word: string; slug: string; label: string }[] = [
   { word: 'platform', slug: 'virtuoso', label: 'Virtuoso' },
   { word: 'store', slug: 'zyvren', label: 'Zyvren' },
@@ -73,8 +81,14 @@ export function Hero() {
   return (
     <HeroShowcase
       items={items}
+      stageSlides={items.map((it) => ({
+        slug: it.slug,
+        accent: ACCENT[it.slug] ?? '#00e2e4',
+        laptop: `/models/screens/${it.slug}-laptop.webp`,
+        phone: `/models/screens/${it.slug}-phone.webp`,
+      }))}
       pill={
-        <span className="inline-flex items-center gap-2.5 rounded-full border border-hairline bg-canvas-2/60 py-1.5 pl-3 pr-4 text-[0.8125rem] text-ink-2 backdrop-blur-[2px]">
+        <span className="inline-flex items-center gap-2.5 text-[0.875rem] text-ink-2">
           <StatusDot />
           {site.availability}
         </span>

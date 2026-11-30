@@ -83,16 +83,11 @@ export function ProcessJourney({ stages }: { stages: Stage[] }) {
               <li key={stage.stage} className="flex items-baseline gap-4">
                 <span
                   className={cx(
-                    'w-7 font-mono text-[0.75rem] tabular-nums transition-colors duration-500',
-                    i === active ? 'text-accent-bright' : 'text-ink-3',
-                  )}
-                >
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span
-                  className={cx(
-                    'process-stage-name text-[clamp(2.5rem,1.6rem+2.4vw,4rem)] font-medium leading-[1.08] tracking-[-0.04em] transition-[color,opacity,transform] duration-500 ease-[var(--ease-ui)]',
-                    i === active ? 'is-active translate-x-1' : i < active ? 'opacity-60' : 'opacity-30',
+                    'text-[clamp(2.5rem,1.6rem+2.4vw,4rem)] leading-[1.08] transition-[color,opacity,transform] duration-500 ease-[var(--ease-ui)]',
+                    /* The stage being read changes voice, not colour. */
+                    i === active
+                      ? 'serif-em translate-x-1 text-ink'
+                      : cx('font-medium tracking-[-0.04em]', i < active ? 'text-ink-2' : 'text-ink-3'),
                   )}
                 >
                   {stage.stage}
@@ -104,7 +99,7 @@ export function ProcessJourney({ stages }: { stages: Stage[] }) {
       </div>
 
       {/* ── The stages ────────────────────────────────────────────────── */}
-      <ol className="space-y-5">
+      <ol className="border-b border-hairline-strong">
         {stages.map((stage, i) => {
           const isActive = i === active
           return (
@@ -114,38 +109,25 @@ export function ProcessJourney({ stages }: { stages: Stage[] }) {
                 cardRefs.current[i] = node
               }}
               className={cx(
-                'process-card relative overflow-hidden rounded-[var(--radius-xl)] border p-7 transition-[border-color,background-color,opacity,transform] duration-500 ease-[var(--ease-ui)] sm:p-9',
-                isActive
-                  ? 'is-active border-[color-mix(in_oklab,var(--color-accent-bright)_45%,transparent)]'
-                  : 'border-hairline lg:opacity-70',
+                'relative border-t py-9 transition-[border-color,opacity] duration-500 ease-[var(--ease-ui)] first:pt-9 sm:py-11',
+                isActive ? 'border-accent' : 'border-hairline-strong',
               )}
             >
-              {/* The stage number, set huge and faint behind the card. */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-2 -top-6 select-none font-mono text-[9rem] font-bold leading-none tracking-[-0.06em] text-[color-mix(in_oklab,var(--color-ink)_5%,transparent)]"
-              >
-                {String(i + 1).padStart(2, '0')}
-              </span>
-
               <div className="relative">
-                <p className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-3">
-                  Stage {String(i + 1).padStart(2, '0')} / {String(stages.length).padStart(2, '0')}
-                </p>
                 {/* Large on a phone, where it is the only place the stage is
                     named; smaller beside the big list on a desktop. */}
-                <h3 className="mt-3 text-[1.875rem] font-medium leading-none tracking-[-0.03em] text-ink lg:text-[1.5rem] lg:leading-tight lg:tracking-[-0.02em]">
+                <h3 className="text-[1.875rem] font-medium leading-none tracking-[-0.03em] text-ink lg:text-[1.5rem] lg:leading-tight lg:tracking-[-0.02em]">
                   {stage.stage}
                 </h3>
                 <p className="mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-ink">{stage.what}</p>
 
                 <dl className="mt-8 grid gap-6 border-t border-hairline pt-6 sm:grid-cols-2">
                   <div>
-                    <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-ink-3">You get</dt>
+                    <dt className="text-[0.8125rem] text-ink-3">You get</dt>
                     <dd className="mt-2 text-[0.9375rem] leading-relaxed text-ink">{stage.youGet}</dd>
                   </div>
                   <div>
-                    <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-accent">Watch for</dt>
+                    <dt className="text-[0.8125rem] text-accent">Watch for</dt>
                     <dd className="mt-2 text-[0.9375rem] leading-relaxed text-ink-2">{stage.watchFor}</dd>
                   </div>
                 </dl>

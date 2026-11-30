@@ -481,7 +481,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
             click rather than after. See `urlAccess` in lib/schema.ts. */}
         {isPrivate ? (
           <p className="mt-8 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-hairline px-4 py-2 text-[0.8125rem] text-ink-3">
-            <span className="font-mono text-[0.75rem] uppercase tracking-[0.08em] text-ink-2">
+            <span className="text-[0.8125rem] text-ink-2">
               Private
             </span>
             <span>
@@ -517,7 +517,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
               sizes="(min-width: 1024px) 1024px, 100vw"
               className="aspect-[8/5] w-full rounded-[var(--radius-lg)] border border-hairline"
             />
-            <figcaption className="mt-3 font-mono text-[0.75rem] uppercase tracking-[0.08em] text-ink-3">
+            <figcaption className="mt-3 text-[0.8125rem] text-ink-3">
               {isPrivate || project.walkthrough ? 'The running system' : 'The live site'}
               {liveHost ? ` — ${liveHost}` : ''}
             </figcaption>
@@ -585,7 +585,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
           <Container>
             <div className="frame-glow grid gap-8 rounded-[var(--radius-xl)] p-7 sm:p-10 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
               <div>
-                <p className="font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-accent">
+                <p className="text-[0.8125rem] text-accent">
                   Private client system
                 </p>
                 <h2 id="walkthrough-heading" className="text-h3 mt-4 max-w-xl font-medium text-ink">

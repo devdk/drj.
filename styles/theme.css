@@ -109,6 +109,7 @@ html {
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
 
   --text-display: clamp(2.75rem, 1.5rem + 6.2vw, 8.5rem);
   --text-display--line-height: 0.92;
@@ -982,26 +983,6 @@ html {
    box with a handle at each corner. One emphasis device, used sparingly — on
    a word that is the claim, never decoratively. Four handles from one pseudo
    element, so the markup stays a single <span>. */
-.hl {
-  --hl: var(--color-accent-bright);
-  position: relative;
-  display: inline-block;
-  padding: 0 0.16em;
-  margin: 0 0.05em;
-  background: color-mix(in oklab, var(--hl) 12%, transparent);
-  box-shadow: inset 0 0 0 1px var(--hl);
-}
-.hl::before {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--hl), var(--hl)) top left / 6px 6px no-repeat,
-    linear-gradient(var(--hl), var(--hl)) top right / 6px 6px no-repeat,
-    linear-gradient(var(--hl), var(--hl)) bottom left / 6px 6px no-repeat,
-    linear-gradient(var(--hl), var(--hl)) bottom right / 6px 6px no-repeat;
-}
 
 /* --- Marquee --------------------------------------------------------------
    The list is rendered twice and the track slides by exactly half its own
@@ -1139,20 +1120,11 @@ html {
    border-box trick (one element, no pseudo), lit from two corners in the
    chapter accent, over an opaque raised surface. */
 .frame-glow {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--color-surface-raised), var(--color-surface-raised)) padding-box,
-    linear-gradient(
-        135deg,
-        color-mix(in oklab, var(--color-accent) 75%, transparent) 0%,
-        rgb(244 246 247 / 0.08) 32%,
-        rgb(244 246 247 / 0.08) 68%,
-        color-mix(in oklab, var(--color-accent-bright) 55%, transparent) 100%
-      )
-      border-box;
-  box-shadow:
-    0 40px 120px -40px color-mix(in oklab, var(--color-accent) 35%, transparent),
-    0 24px 64px -24px rgb(0 0 0 / 0.8);
+  /* Formerly a gradient hairline with an accent glow beneath. Now just a
+     firmer edge on the raised surface: the tool is marked by what it is,
+     not by light around it. */
+  border: 1px solid var(--color-hairline-strong);
+  background: var(--color-surface-raised);
 }
 /* Chip discipline: three on the whole page — the hero's "everything", the
    answerer's "No", and the closing "build". Each frames the word that IS the
@@ -1167,13 +1139,6 @@ html {
    follows the pointer across the hero, over the site's grid — so the page
    responds to the first thing anyone does on it, which is move the mouse.
    Falls back to a fixed glow upper-left when there is no pointer. */
-.hero-spotlight {
-  background: radial-gradient(
-    640px circle at var(--px, 22%) var(--py, 26%),
-    color-mix(in oklab, var(--color-accent) 11%, transparent),
-    transparent 70%
-  );
-}
 
 /* The deck. Depth 0 is the project in the frame; the rest stack behind and
    above it, receding. The front card's exit is simply "becomes the back
@@ -1500,10 +1465,90 @@ html {
    cooler light low on the right. Transparent at the bottom edge so the page
    continues under it without a seam.
    ========================================================================== */
-.page-hero-glow {
-  background:
-    radial-gradient(52rem 30rem at 12% 8%, color-mix(in oklab, var(--color-accent) 13%, transparent), transparent 70%),
-    radial-gradient(40rem 26rem at 92% 70%, color-mix(in oklab, #7c5cff 9%, transparent), transparent 72%);
-  -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent);
-  mask-image: linear-gradient(180deg, #000 60%, transparent);
+
+/* ==========================================================================
+   EMPHASIS — the serif italic
+
+   The site's one emphasis device: the word in a heading that carries the
+   claim is set in Instrument Serif italic, in the same ink as the rest of
+   the line. It replaced three earlier devices (light moving through the word,
+   a selection-box chip and a grey/white two-tone heading), each of which
+   asked to be looked at; this one only asks to be read with a different
+   voice. Instrument Serif runs small beside Geist, hence the size lift, and
+   its italic sits on a lighter stroke, hence no letter-spacing squeeze.
+   ========================================================================== */
+@layer components {
+  /* In the components layer so a size utility on the same element wins. */
+  .serif-em {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.08em;
+    letter-spacing: -0.01em;
+    /* A hair of space so the italic overhang does not touch what follows. */
+    padding-right: 0.04em;
+  }
+}
+
+/* The light behind the hero devices, in the colour of the project on stage. */
+@property --stage-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #00e2e4;
+}
+.hero-section {
+  transition: --stage-accent 900ms var(--ease-cinematic);
+}
+.hero-stage-light {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--stage-accent) 34%, transparent), transparent);
+}
+
+/* The filmstrips on the "What I build" cards (Capabilities.tsx). Two copies
+   end to end; sliding by half the track is exactly one copy. */
+@media (prefers-reduced-motion: no-preference) {
+  .cap-strip {
+    animation: cap-pan 60s linear infinite;
+  }
+  .group:hover .cap-strip {
+    animation-play-state: paused;
+  }
+}
+@keyframes cap-pan {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* The /work index (WorkIndex.tsx): hovering one name quiets the rest. */
+.work-index[data-hovering] .work-index-link:not([data-active]) {
+  opacity: 0.22;
+}
+
+/* The Lab heading, one chip per token (app/lab/page.tsx). Whitespace is kept
+   inside the chip, because in BPE the space belongs to the token after it. */
+.lab-token {
+  display: inline-block;
+  white-space: pre;
+  border-radius: 0.12em;
+  margin-right: 0.04em;
+  box-shadow: inset 0 0 0 1px var(--color-hairline-strong);
+}
+.lab-token[data-tint='a'] {
+  background: color-mix(in oklab, var(--color-accent) 16%, transparent);
+}
+.lab-token[data-tint='b'] {
+  background: rgb(255 255 255 / 0.045);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The sentence arrives whole, then breaks into its tokens one by one. */
+  .lab-token {
+    animation: lab-split 520ms var(--ease-ui) both;
+    animation-delay: calc(450ms + var(--i) * 45ms);
+  }
+}
+@keyframes lab-split {
+  from {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px transparent;
+  }
 }

@@ -67,14 +67,6 @@ export function FaqAccordion({ items }: { items: Faq[] }) {
               >
                 <span
                   className={cx(
-                    'w-7 shrink-0 font-mono text-[0.75rem] tabular-nums transition-colors duration-300',
-                    isOpen ? 'text-accent' : 'text-ink-3',
-                  )}
-                >
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span
-                  className={cx(
                     'flex-1 text-[clamp(1.0625rem,0.95rem+0.5vw,1.3125rem)] font-medium leading-snug tracking-[-0.01em] transition-colors duration-300',
                     isOpen ? 'text-ink' : 'text-ink-2 group-hover:text-ink',
                   )}
@@ -105,7 +97,7 @@ export function FaqAccordion({ items }: { items: Faq[] }) {
               className="acc-panel"
             >
               <div>
-                <p className="max-w-2xl pb-7 pl-[4.25rem] pr-14 text-[1rem] leading-relaxed text-ink-2 sm:pl-[4.5rem]">
+                <p className="max-w-2xl pb-7 pl-5 pr-14 text-[1rem] leading-relaxed text-ink-2 sm:pl-6">
                   {item.answer}
                 </p>
               </div>

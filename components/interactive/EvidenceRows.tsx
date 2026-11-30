@@ -98,7 +98,9 @@ const ROW_TONE: Record<string, { named: string; dot: string; num: string }> = {
 const CELL = 'size-[clamp(21px,4.4vw,22px)]'
 
 export function EvidenceRows({ rows }: { rows: Row[] }) {
-  const [selected, setSelected] = useState<Cell | null>(null)
+  /* Opens on the newest written-up project rather than an empty panel, so
+     the panel shows what it is for before anyone clicks. */
+  const [selected, setSelected] = useState<Cell | null>(rows.find((r) => r.named.length)?.named[0] ?? null)
   const [activeRow, setActiveRow] = useState<string | null>(null)
 
   return (
@@ -135,7 +137,7 @@ export function EvidenceRows({ rows }: { rows: Row[] }) {
                 </span>
 
                 <div className="min-w-0">
-                  <p className="mb-2.5 font-mono text-[0.6875rem] uppercase tracking-[0.09em] text-ink-3">
+                  <p className="mb-2.5 text-[0.8125rem] text-ink-3">
                     {row.label}
                   </p>
 
@@ -222,7 +224,7 @@ export function EvidenceRows({ rows }: { rows: Row[] }) {
       >
         {selected ? (
           <>
-            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.09em] text-ink-3">
+            <p className="text-[0.8125rem] text-ink-3">
               {selected.year}
               {selected.sector ? ` · ${selected.sector}` : ''}
             </p>
@@ -250,7 +252,7 @@ export function EvidenceRows({ rows }: { rows: Row[] }) {
           </>
         ) : (
           <>
-            <p className="font-mono text-[0.6875rem] uppercase tracking-[0.09em] text-ink-3">
+            <p className="text-[0.8125rem] text-ink-3">
               Pick a project
             </p>
             <p className="mt-3 max-w-prose text-[0.9375rem] leading-relaxed text-ink-2">

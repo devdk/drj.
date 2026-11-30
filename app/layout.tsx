@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
+import localFont from 'next/font/local'
 import '@/styles/theme.css'
 
 import { build, site } from '@/lib/site.config'
@@ -17,6 +18,19 @@ import { Cursor } from '@/components/layout/Cursor'
 import { CommandPaletteLoader } from '@/components/layout/CommandPaletteLoader'
 import { MotionProvider } from '@/components/layout/MotionProvider'
 import { Analytics } from '@/components/layout/Analytics'
+
+/* Instrument Serif (SIL OFL): the one contrast face. Used only for emphasis
+   inside headings, never for body text, so the italic is the cut that matters
+   and is preloaded; the roman is there for the rare upright use. */
+const serif = localFont({
+  src: [
+    { path: './fonts/instrument-serif-latin-400-italic.woff2', weight: '400', style: 'italic' },
+    { path: './fonts/instrument-serif-latin-400-normal.woff2', weight: '400', style: 'normal' },
+  ],
+  variable: '--font-instrument-serif',
+  display: 'swap',
+  fallback: ['Georgia', 'Times New Roman', 'serif'],
+})
 
 const canonical = site.url.includes('[') ? undefined : site.url
 
@@ -128,7 +142,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const searchIndex = buildSearchIndex()
 
   return (
-    <html lang="en-GB" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <html lang="en-GB" className={`${GeistSans.variable} ${GeistMono.variable} ${serif.variable}`}>
       <head>
         <StructuredData />
         {/* Marks JS as present so CSS can safely pre-hide elements that the

@@ -63,7 +63,7 @@ export function Clients() {
       <Container>
         <h2
           id="clients-heading"
-          className="mb-7 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-ink-3"
+          className="mb-7 text-[0.8125rem] text-ink-3"
         >
           Built for
         </h2>

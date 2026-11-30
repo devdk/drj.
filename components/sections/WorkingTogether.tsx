@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ENGAGEMENT, FAQ } from '@/content/engagement'
-import { Arrow, Container, Section, cx } from '@/components/primitives'
+import { Arrow, Container, Section } from '@/components/primitives'
 import { FaqAccordion } from '@/components/interactive/FaqAccordion'
 
 /* ==========================================================================
@@ -9,9 +9,9 @@ import { FaqAccordion } from '@/components/interactive/FaqAccordion'
    Three parts, three treatments, because they are three kinds of
    information and the old version set all of them as grey paragraphs:
 
-     COMMITMENTS  colour panels with one large figure each. These are the
-                  numbers someone decides on, so they are set to be seen
-                  from across a room.
+     COMMITMENTS  ruled rows, set like the terms of an agreement, one large
+                  figure each. They replaced three candy-coloured panels that
+                  read as a pricing template rather than as terms.
      TIMELINES    bars on a real week axis. A duration is a length; drawn as
                   a length it is understood before it is read.
      QUESTIONS    an accordion beside a sticky column — every question
@@ -25,9 +25,7 @@ function Timelines() {
     <div data-reveal className="surface-2 overflow-hidden rounded-[var(--radius-lg)]">
       <div className="flex items-baseline justify-between gap-4 border-b border-hairline px-6 py-5 sm:px-8">
         <h3 className="text-[1.125rem] font-medium text-ink">How long it takes</h3>
-        <span className="font-mono text-[0.6875rem] uppercase tracking-[0.1em] text-ink-3">
-          weeks
-        </span>
+        <span className="text-[0.8125rem] text-ink-3">in weeks</span>
       </div>
 
       <div className="px-6 pb-7 pt-6 sm:px-8">
@@ -113,29 +111,30 @@ export function WorkingTogether() {
           </h2>
         </div>
 
-        {/* ── Commitments ────────────────────────────────────────────── */}
-        <div data-reveal-group className="grid gap-4 md:grid-cols-3">
+        {/* ── Commitments: set like the terms of an agreement ──────────── */}
+        <dl data-reveal-group className="border-t border-hairline-strong">
           {[
-            { panel: 'panel-cyan', figure: 'Fixed', label: 'scope, priced per project', note: 'No hourly billing and no retainers. You know the number before work starts.' },
-            { panel: 'panel-violet', figure: '40%', label: 'up front to start', note: 'After two short calls and an agreed scope — not before.' },
-            { panel: 'panel-pink', figure: '3', label: 'rounds of revisions', note: 'Included in the first month after launch, for what only shows up live.' },
+            { term: 'Price', figure: 'Fixed', label: 'per project', note: 'No hourly billing and no retainers. You know the number before work starts.' },
+            { term: 'To start', figure: '40%', label: 'up front', note: 'After two short calls and an agreed scope, not before.' },
+            { term: 'After launch', figure: '3', label: 'rounds of revisions', note: 'Included in the first month, for what only shows up live.' },
           ].map((item) => (
             <div
-              key={item.figure}
+              key={item.term}
               data-reveal
-              className={cx('panel flex flex-col p-7 transition-transform md:min-h-[15rem] duration-500 ease-[var(--ease-ui)] hover:-translate-y-1', item.panel)}
+              className="grid items-baseline gap-x-8 gap-y-2 border-b border-hairline-strong py-7 sm:py-9 md:grid-cols-[9rem_minmax(0,1.1fr)_minmax(0,1fr)]"
             >
-              <span className="text-[clamp(3.25rem,2rem+4vw,5rem)] font-medium leading-[0.9] tracking-[-0.045em]">
-                {item.figure}
-              </span>
-              <span className="mt-3 text-[1.125rem] font-medium leading-tight">{item.label}</span>
-              <span className="mt-auto pt-6 text-[0.875rem] leading-relaxed md:pt-8">{item.note}</span>
+              <dt className="text-[0.875rem] text-ink-3">{item.term}</dt>
+              <dd className="text-ink">
+                <span className="serif-em text-[clamp(2.75rem,1.8rem+3.4vw,4.5rem)] leading-[0.9]">{item.figure}</span>{' '}
+                <span className="text-[clamp(1.125rem,1rem+0.5vw,1.375rem)] font-medium tracking-[-0.01em]">{item.label}</span>
+              </dd>
+              <dd className="max-w-sm text-[0.9375rem] leading-relaxed text-ink-2">{item.note}</dd>
             </div>
           ))}
-        </div>
+        </dl>
 
         {/* ── Timelines ──────────────────────────────────────────────── */}
-        <div className="mt-4">
+        <div className="mt-10">
           <Timelines />
         </div>
 

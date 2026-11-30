@@ -18,7 +18,6 @@ import {
   Surface,
   cx,
 } from '@/components/primitives'
-import { PageHero } from '@/components/sections/PageHero'
 
 /* ==========================================================================
    /thinking — THE DIFFERENTIATOR
@@ -183,31 +182,55 @@ export default function ThinkingPage() {
   return (
     <>
       <JsonLd graph={[webPage('CollectionPage', '/thinking', PAGE_SEO.thinking), breadcrumbs([{ name: 'Home', path: '/' }, { name: 'Thinking', path: '/thinking' }])]} />
-      <PageHero
-        eyebrow="Thinking"
-        before="Decisions,"
-        highlight="failures"
-        after=", and what generalised out of them."
-        lead="Most portfolios show what was built. This one shows why: the alternatives that were considered, what each choice cost, and what broke afterwards. It is the part of the work that cannot be faked, which is the reason it is published."
-      >
-            {/* Plain anchors, not <Link>: these are same-document jumps, so
-                client-side routing has nothing to do. */}
-            <nav aria-label="Sections on this page" className="mt-10 flex flex-wrap gap-2">
-              {[
-                ['#decisions', `${decisions.length} decisions`],
-                ['#failures', `${incidents.length} incidents`],
-                ['#principles', `${allPrinciples.length} principles`],
-              ].map(([href, label]) => (
-                <a
-                  key={href}
-                  href={href}
-                  className="rounded-full border border-hairline bg-white/[0.02] px-4 py-2 font-mono text-[0.75rem] uppercase tracking-[0.06em] text-ink-3 transition-colors duration-[var(--duration-micro)] hover:border-hairline-strong hover:text-ink-2"
-                >
-                  {label}
-                </a>
+      <section aria-labelledby="thinking-heading" className="relative pb-16 pt-32 sm:pb-24 sm:pt-40">
+        <Container className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end">
+          <div data-hero-fade style={{ '--hero-index': 0 } as React.CSSProperties}>
+            <h1 id="thinking-heading" className="max-w-3xl text-[clamp(2.25rem,1.3rem+3.4vw,4.5rem)] font-medium leading-[1] tracking-[-0.03em] text-ink">
+              Decisions, <em className="serif-em">failures</em> and what generalised out of them.
+            </h1>
+            <p className="text-body-lg mt-8 max-w-xl text-ink-2">
+              The alternatives that were considered, what each choice cost, and what broke
+              afterwards. It is the part of the work that cannot be faked, which is the reason it
+              is published.
+            </p>
+          </div>
+
+          {/* The page's contents as a ledger: one row per record type, its
+              real count drawn as that many marks. Plain anchors, not <Link>:
+              these are same-document jumps. */}
+          <nav aria-label="Sections on this page" data-hero-fade style={{ '--hero-index': 1 } as React.CSSProperties}>
+            <ul className="border-b border-hairline-strong">
+              {(
+                [
+                  ['#decisions', 'Decisions', decisions.length, 'bg-accent'],
+                  ['#failures', 'Incidents', incidents.length, 'bg-negative'],
+                  ['#principles', 'Principles', allPrinciples.length, 'bg-ink'],
+                ] as const
+              ).map(([href, label, count, mark]) => (
+                <li key={href} className="border-t border-hairline-strong">
+                  <a
+                    href={href}
+                    className="group grid grid-cols-[3.25rem_minmax(0,1fr)_auto] items-center gap-4 py-5"
+                  >
+                    <span className="serif-em text-[2.75rem] leading-none text-ink">{count}</span>
+                    <span className="min-w-0">
+                      <span className="block text-[1rem] font-medium text-ink">{label}</span>
+                      <span aria-hidden="true" className="mt-2 flex flex-wrap gap-1">
+                        {Array.from({ length: count }).map((_, i) => (
+                          <span key={i} className={cx('h-2.5 w-1.5 rounded-[1px]', mark)} />
+                        ))}
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="text-ink-3 transition-transform duration-[var(--duration-micro)] group-hover:translate-x-1 group-hover:text-ink">
+                      &darr;
+                    </span>
+                  </a>
+                </li>
               ))}
-            </nav>
-      </PageHero>
+            </ul>
+          </nav>
+        </Container>
+      </section>
 
       {/* ---------- 01 Decision log ---------- */}
       <Section id="decisions" aria-labelledby="decisions-heading" className="border-t border-hairline">
