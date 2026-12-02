@@ -7,7 +7,8 @@ import * as THREE from 'three'
    card facing you is the project on stage. A card fades out as it turns
    away round the side and is gone by the time it reaches the back, then
    fades in again as it comes round to the front, so only the cards facing
-   you are ever seen; the two hairline rings keep the drum's shape.
+   you are ever seen. The drum itself is a frosted glass body, lit at its
+   edges, so its shape comes from light on glass rather than drawn lines.
 
    Who moves it:
      1. Tabs     — the hero's tabs (and its auto-cycle) turn the drum to a
@@ -60,8 +61,8 @@ const smoothstep = (a: number, b: number, x: number) => {
 /** Wrap an angle to (-π, π]. */
 const wrap = (a: number) => a - TAU * Math.round(a / TAU)
 
-/** Draw the artwork into a canvas with rounded corners and a hairline edge,
-    so the bent card has a finished border without any extra geometry. */
+/** Draw the artwork into a canvas with rounded corners (no outline: the
+    glass behind the card is what frames it). */
 function cardCanvas(img: HTMLImageElement, w: number, h: number) {
   const c = document.createElement('canvas')
   c.width = w
@@ -74,9 +75,6 @@ function cardCanvas(img: HTMLImageElement, w: number, h: number) {
   ctx.clip()
   ctx.drawImage(img, 0, 0, w, h)
   ctx.restore()
-  ctx.lineWidth = 3
-  ctx.strokeStyle = 'rgba(255,255,255,0.22)'
-  ctx.stroke()
   return c
 }
 
@@ -140,18 +138,65 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
     cards.push(card)
   })
 
-  /* Two hairline rings mark the top and bottom of the cylinder, so its full
-     volume is drawn even where there is no card. */
-  const ringMat = track(new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.14 }))
-  for (const y of [H / 2 + 0.16, -H / 2 - 0.16]) {
-    const pts: THREE.Vector3[] = []
-    for (let i = 0; i <= 160; i++) {
-      const a = (i / 160) * TAU
-      pts.push(new THREE.Vector3(Math.sin(a) * R, y, Math.cos(a) * R))
-    }
-    const ring = new THREE.Line(track(new THREE.BufferGeometry().setFromPoints(pts)), ringMat)
-    drum.add(ring)
+  /* The glass body. An open cylinder just inside the cards and a little
+     taller than them, drawn before them (so a card always sits on top) and
+     without writing depth. Its look is all fresnel: nearly clear where the
+     surface faces you, brightening towards the silhouette and along the top
+     and bottom rims, with one soft vertical sheen from a fixed light. The
+     tint takes the colour of the project in front. Both faces are drawn,
+     the far one fainter, so the drum reads as a hollow glass tube. */
+  const GH = H + 0.7
+  const glassUniforms = {
+    tint: { value: new THREE.Color(slides[opts.initial]!.accent) },
   }
+  const glassMat = track(
+    new THREE.ShaderMaterial({
+      uniforms: glassUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: `
+        varying vec3 vN;
+        varying vec3 vV;
+        varying float vY;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vN = normalize(normalMatrix * normal);
+          vV = -mv.xyz;
+          vY = uv.y;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 tint;
+        varying vec3 vN;
+        varying vec3 vV;
+        varying float vY;
+        void main() {
+          vec3 n = normalize(gl_FrontFacing ? vN : -vN);
+          vec3 v = normalize(vV);
+          float facing = abs(dot(n, v));
+          float fres = pow(1.0 - facing, 2.6);
+          // Rims: a soft brightening at the top and bottom edges of the tube.
+          float rim = smoothstep(0.86, 1.0, vY) + smoothstep(0.14, 0.0, vY);
+          // One soft vertical sheen, from a light up and to the left.
+          vec3 l = normalize(vec3(-0.55, 0.35, 0.75));
+          float sheen = pow(max(dot(reflect(-l, n), v), 0.0), 18.0);
+          float back = gl_FrontFacing ? 1.0 : 0.45;
+          float a = (0.03 + fres * 0.34 + rim * 0.1 + sheen * 0.2) * back;
+          // Fade out at the very top and bottom, so the tube has no hard end.
+          a *= smoothstep(0.0, 0.06, vY) * smoothstep(1.0, 0.94, vY);
+          vec3 col = mix(vec3(1.0), tint, 0.35) * (0.8 + 0.6 * sheen);
+          gl_FragColor = vec4(col, a);
+        }
+      `,
+    }),
+  )
+  const glass = new THREE.Mesh(track(new THREE.CylinderGeometry(R * 0.985, R * 0.985, GH, 128, 1, true)), glassMat)
+  glass.renderOrder = 0
+  drum.add(glass)
+  cards.forEach((c) => (c.renderOrder = 1))
+  const tintTarget = new THREE.Color(slides[opts.initial]!.accent)
 
   /* --- Textures, front card first -------------------------------------- */
   const textures: (THREE.Texture | null)[] = slides.map(() => null)
@@ -326,6 +371,10 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
     tilt.rotation.z = -0.035 + motion * px * -0.03
     tilt.position.y = -motion * scroll * 0.6
 
+    /* The glass takes the colour of the project in front. */
+    tintTarget.set(slides[current]!.accent)
+    glassUniforms.tint.value.lerp(tintTarget, 1 - Math.exp(-dt * 4))
+
     /* Each card by how squarely it faces the camera: full in front, dimming
        and fading as it turns away, and gone before it is side-on, so the
        backs of the drum are never seen. Coming round, the same in reverse. */
@@ -339,7 +388,9 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
 
     renderer.render(scene, camera)
 
-    const settled = !dragging && Math.abs(target - angle) < 0.0005 && Math.abs(px - pointerX) < 0.001 && Math.abs(py - pointerY) < 0.001
+    const tint = glassUniforms.tint.value
+    const tintDone = Math.abs(tint.r - tintTarget.r) + Math.abs(tint.g - tintTarget.g) + Math.abs(tint.b - tintTarget.b) < 0.004
+    const settled = tintDone && !dragging && Math.abs(target - angle) < 0.0005 && Math.abs(px - pointerX) < 0.001 && Math.abs(py - pointerY) < 0.001
     if (visible && !settled) raf = requestAnimationFrame(frame)
   }
   function kick() {

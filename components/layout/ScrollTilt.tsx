@@ -26,7 +26,7 @@ import { useEffect } from 'react'
    Under reduced motion it never starts.
    ========================================================================== */
 
-const MAX_DEG = 9
+const MAX_DEG = 12
 /* Degrees per pixel-per-millisecond of scroll speed. */
 const GAIN = 3.4
 
