@@ -60,7 +60,6 @@ node scripts/capture-live.mjs     # screenshot the live sites into captures/raw
 node scripts/build-featured.mjs   # project cards
 node scripts/build-marquee.mjs    # the websites wall
 node scripts/build-capabilities.mjs  # the filmstrips on the What I build cards
-node scripts/build-screens.mjs    # the screens on the 3D hero devices
 ```
 
 ---

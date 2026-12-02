@@ -38,7 +38,8 @@ import { ProjectVisual } from '@/components/sections/ProjectVisual'
 /* `label` is what the tab shows — the product's own name where it has one,
    because "SATCHEL" is the thing that was built and "Fordham Finance Group"
    is who it was built for, and a tab has room for one of them. */
-/* Rim-light colour per project in the 3D stage, from each brand's own palette. */
+/* Each project's colour, from its brand: it tints the light behind the 3D
+   cylinder while that project's card is in front. */
 const ACCENT: Record<string, string> = {
   virtuoso: '#8b5cf6',
   zyvren: '#e9dcc4',
@@ -84,8 +85,7 @@ export function Hero() {
       stageSlides={items.map((it) => ({
         slug: it.slug,
         accent: ACCENT[it.slug] ?? '#00e2e4',
-        laptop: `/models/screens/${it.slug}-laptop.webp`,
-        phone: `/models/screens/${it.slug}-phone.webp`,
+        image: `/shots/${it.slug}-card.webp`,
       }))}
       pill={
         <span className="inline-flex items-center gap-2.5 text-[0.875rem] text-ink-2">

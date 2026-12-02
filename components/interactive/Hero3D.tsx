@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { DeviceStage, StageSlide } from '@/components/three/deviceStage'
+import type { CylinderStage, CylinderSlide } from '@/components/three/cylinderStage'
 
 /* ==========================================================================
-   HERO 3D — the device stage, loaded only when it can be shown well
+   HERO 3D — the cylinder carousel, loaded only when it can be shown well
 
    The server-rendered deck of project images underneath is the poster: it is
    what a crawler, a no-JS visitor, a phone in data-saver mode or a browser
@@ -27,13 +27,23 @@ export function Hero3D({
   slides,
   active,
   onReady,
+  onSelect,
+  onOpen,
 }: {
-  slides: StageSlide[]
+  slides: CylinderSlide[]
   active: number
   onReady: () => void
+  /** The visitor turned the drum to a card (drag or side-card click). */
+  onSelect: (index: number) => void
+  /** The visitor clicked the card in front. */
+  onOpen: (index: number) => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const stageRef = useRef<DeviceStage | null>(null)
+  const stageRef = useRef<CylinderStage | null>(null)
+  /* Latest callbacks, read at call time, so the stage (created once) never
+     holds a stale closure over the hero's state. */
+  const handlers = useRef({ onSelect, onOpen })
+  handlers.current = { onSelect, onOpen }
   const [ready, setReady] = useState(false)
   const activeRef = useRef(active)
   activeRef.current = active
@@ -52,9 +62,9 @@ export function Hero3D({
 
     /* After the page is idle, so the 3D never competes with first paint. */
     const start = () =>
-      import('@/components/three/deviceStage').then(({ createDeviceStage }) => {
+      import('@/components/three/cylinderStage').then(({ createCylinderStage }) => {
         if (cancelled) return
-        const stage = createDeviceStage(canvas, {
+        const stage = createCylinderStage(canvas, {
           slides,
           initial: activeRef.current,
           reducedMotion,
@@ -63,6 +73,8 @@ export function Hero3D({
             setReady(true)
             onReady()
           },
+          onSettle: (i) => handlers.current.onSelect(i),
+          onOpen: (i) => handlers.current.onOpen(i),
         })
         stageRef.current = stage
 

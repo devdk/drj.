@@ -176,14 +176,18 @@ export function WorkShowcase() {
 
         {lead ? (
           <div data-reveal>
-            <Lead project={lead} />
+            <div data-scroll-tilt>
+              <Lead project={lead} />
+            </div>
           </div>
         ) : null}
 
         <div data-reveal-group className="mt-4 grid gap-4 md:grid-cols-2">
           {rest.map((project, i) => (
             <div key={project.slug} data-reveal className="h-full">
-              <WorkCard project={project} position={i + 2} />
+              <div data-scroll-tilt className="h-full">
+                <WorkCard project={project} position={i + 2} />
+              </div>
             </div>
           ))}
         </div>

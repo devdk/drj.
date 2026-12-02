@@ -1552,3 +1552,11 @@ html {
     box-shadow: inset 0 0 0 1px transparent;
   }
 }
+
+/* Scroll tilt (components/layout/ScrollTilt.tsx): media leans back in 3D
+   while the page scrolls, by an angle that follows scroll speed. Only
+   elements marked data-scroll-tilt move; text is never marked. */
+[data-scroll-tilt] {
+  transform: perspective(1400px) rotateX(var(--scroll-tilt, 0deg));
+  transform-origin: 50% 50%;
+}

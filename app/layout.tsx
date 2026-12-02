@@ -18,6 +18,7 @@ import { Cursor } from '@/components/layout/Cursor'
 import { CommandPaletteLoader } from '@/components/layout/CommandPaletteLoader'
 import { MotionProvider } from '@/components/layout/MotionProvider'
 import { Analytics } from '@/components/layout/Analytics'
+import { ScrollTilt } from '@/components/layout/ScrollTilt'
 
 /* Instrument Serif (SIL OFL): the one contrast face. Used only for emphasis
    inside headings, never for body text, so the italic is the cut that matters
@@ -92,7 +93,8 @@ function StructuredData() {
       description: PAGE_SEO.home.description,
       url: ORIGIN,
       email: `mailto:${site.email}`,
-      image: `${ORIGIN}/opengraph-image`,
+      /* A real photo of the person, which is what Person.image is for. */
+      image: `${ORIGIN}/about/portrait.webp`,
       address: { '@type': 'PostalAddress', addressLocality: 'Gurugram', addressRegion: 'Haryana', addressCountry: 'IN' },
       worksFor: { '@type': 'Organization', name: 'Mirasphere Digital', url: 'https://mirasphere.digital/' },
       alumniOf: { '@type': 'CollegeOrUniversity', name: 'K.R. Mangalam University' },
@@ -166,6 +168,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Background />
         <Cursor />
         <MotionProvider />
+        <ScrollTilt />
 
         {/* The chapter hue system. ChapterNarrative writes the active hue onto
             <html>; because those three custom properties are registered with

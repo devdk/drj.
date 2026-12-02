@@ -91,6 +91,7 @@ export function ProjectCard({
           replaced — for a lead engine or a CLI tool it is the honest answer,
           because there is no interface to photograph. */}
       <div
+        data-scroll-tilt
         className={cx(
           'relative overflow-hidden border-b border-hairline bg-canvas-2',
           size === 'lg' ? 'h-44 sm:h-56' : size === 'sm' ? 'h-24' : 'h-36',

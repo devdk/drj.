@@ -510,6 +510,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
       {hasFeaturedImage(project.slug) ? (
         <Container>
           <figure className="mb-4">
+            <div data-scroll-tilt>
             <FeaturedImage
               slug={project.slug}
               alt={projectImageAlt(project)}
@@ -517,6 +518,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
               sizes="(min-width: 1024px) 1024px, 100vw"
               className="aspect-[8/5] w-full rounded-[var(--radius-lg)] border border-hairline"
             />
+            </div>
             <figcaption className="mt-3 text-[0.8125rem] text-ink-3">
               {isPrivate || project.walkthrough ? 'The running system' : 'The live site'}
               {liveHost ? ` — ${liveHost}` : ''}

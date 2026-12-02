@@ -4,6 +4,7 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import { PAGE_SEO } from '@/content/seo'
 import { site } from '@/lib/site.config'
 import { ParticleName } from '@/components/interactive/ParticleName'
+import { LiquidReveal } from '@/components/interactive/LiquidReveal'
 import { isPlaceholder } from '@/lib/schema'
 import {
   ButtonLink,
@@ -31,31 +32,47 @@ export default function AboutPage() {
   return (
     <>
       <JsonLd graph={[webPage('ProfilePage', '/about', PAGE_SEO.about, { mainEntity: { '@id': PERSON_ID } }), breadcrumbs([{ name: 'Home', path: '/' }, { name: 'About', path: '/about' }])]} />
-      <Section className="pt-32 sm:pt-40">
-        <Container>
-          <Meta className="mb-6 block">About</Meta>
+      {/* The opening is a screen. The whole section is the surface of the
+          liquid reveal: the portrait sits under all of it, and the pointer
+          clears it wherever it goes. The type is laid over it like a poster,
+          the name across the middle and the rest in the corners, so nothing
+          is boxed and nothing sits beside the photo in a column. */}
+      <section
+        aria-labelledby="about-name"
+        className="about-screen relative isolate flex min-h-[100svh] flex-col overflow-hidden pb-10 pt-28 sm:pb-14 sm:pt-32"
+      >
+        <LiquidReveal
+          webp="/about/portrait-wide.webp"
+          avif="/about/portrait-wide.avif"
+          alt="Dheeraj Kumar, in glasses and a dark printed sweatshirt"
+          className="-z-10"
+        />
+        {/* Fades the screen into the page below, so the section has no edge. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-48 bg-gradient-to-b from-transparent to-canvas" />
 
-          {/* The particle name lives here, not on the home page.
+        <Container className="flex items-start justify-between gap-6">
+          <Meta>About</Meta>
+          <p className="hidden max-w-[16rem] text-right text-[0.8125rem] leading-relaxed text-ink-3 [@media(hover:hover)]:block">
+            The screen clears wherever you <em className="serif-em text-ink-2">move</em>.
+          </p>
+        </Container>
 
-              It was the hero for a while, and it was well built — but a hero's
-              job is to say what someone does and how wide their range goes,
-              and a name does neither. On a page that is explicitly about the
-              person, the name IS the subject, so the effect finally sits
-              where its content matches its prominence.
+        <Container className="my-auto py-10">
+          <div id="about-name">
+            <ParticleName text="DHEERAJ" heading="Dheeraj Kumar, full stack developer in Gurugram" size="poster" />
+          </div>
+        </Container>
 
-              A real <h1> is inside it; the canvas is aria-hidden decoration. */}
-          <ParticleName text="DHEERAJ" heading="Dheeraj Kumar, full stack developer in Gurugram" />
-
-          <p className="text-body-lg mt-6 max-w-2xl text-ink-2">{site.about.intro}</p>
-
-          <div className="mt-10 flex flex-wrap gap-3">
+        <Container className="flex flex-wrap items-end justify-between gap-x-12 gap-y-8">
+          <p className="text-body-lg max-w-md text-ink">{site.about.intro}</p>
+          <div className="flex flex-wrap gap-3">
             <ButtonLink href="/work">See the work</ButtonLink>
             <ButtonLink href="/#cv" variant="ghost">
               CV and experience
             </ButtonLink>
           </div>
         </Container>
-      </Section>
+      </section>
 
       <Section band aria-labelledby="story-heading">
         <Container>

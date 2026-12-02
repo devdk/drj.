@@ -54,6 +54,8 @@ type Props = {
       the heading says "Dheeraj Kumar, full stack developer"). */
   heading?: string
   className?: string
+  /** `poster`: tall enough that the word runs the full width of its box. */
+  size?: 'default' | 'poster'
 }
 
 const CONFIG = {
@@ -74,7 +76,7 @@ const CONFIG = {
   driftAmount: 0.55,
 } as const
 
-export function ParticleName({ text, heading, className }: Props) {
+export function ParticleName({ text, heading, className, size = 'default' }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(false)
@@ -358,7 +360,7 @@ export function ParticleName({ text, heading, className }: Props) {
   return (
     <div
       ref={wrapRef}
-      className={`relative h-[clamp(5rem,14vw,13rem)] w-full ${className ?? ''}`}
+      className={`relative w-full ${size === 'poster' ? 'h-[clamp(5rem,19.5vw,20rem)]' : 'h-[clamp(5rem,14vw,13rem)]'} ${className ?? ''}`}
     >
       {/* The real heading. Always present, always the accessible name.
           Hidden visually only once the canvas has actually initialised. */}

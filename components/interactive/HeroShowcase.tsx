@@ -5,7 +5,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { Container, cx } from '@/components/primitives'
 import { Tilt } from './Tilt'
 import { Hero3D } from './Hero3D'
-import type { StageSlide } from '@/components/three/deviceStage'
+import type { CylinderSlide } from '@/components/three/cylinderStage'
+import { useRouter } from 'next/navigation'
 
 /* ==========================================================================
    HERO SHOWCASE — the headline and the work as one object
@@ -73,10 +74,11 @@ export function HeroShowcase({
   items: HeroItem[]
   pill: ReactNode
   actions: ReactNode
-  /** The 3D stage's screens per item, in the same order. Absent = deck only. */
-  stageSlides?: StageSlide[]
+  /** The 3D cylinder's cards per item, in the same order. Absent = deck only. */
+  stageSlides?: CylinderSlide[]
 }) {
   const n = items.length
+  const router = useRouter()
   const [active, setActive] = useState(0)
   /* `idle` on the server and on first paint: nothing animates until the
      client has checked the motion preference. Starting in `auto` would let
@@ -354,7 +356,18 @@ export function HeroShowcase({
           aria-labelledby={`hero-tab-${current.slug}`}
           className="relative aspect-square [perspective:2200px] sm:mt-[3%] sm:aspect-[16/10]"
         >
-          {stageSlides ? <Hero3D slides={stageSlides} active={active} onReady={() => setStage3d(true)} /> : null}
+          {stageSlides ? (
+            <Hero3D
+              slides={stageSlides}
+              active={active}
+              onReady={() => setStage3d(true)}
+              onSelect={(i) => choose(i)}
+              onOpen={(i) => {
+                const href = items[i]?.href
+                if (href) router.push(href)
+              }}
+            />
+          ) : null}
 
           {/* Once the devices are on stage, the deck is retired from sight and
               from the accessibility tree; one plain link to the case study
@@ -398,7 +411,7 @@ export function HeroShowcase({
             does this job and the row stays empty. */}
         <div
           className={cx(
-            'relative z-[60] -mt-2 flex min-h-11 flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:-mt-[6%]',
+            'relative z-[60] mt-2 flex min-h-11 flex-wrap items-center justify-center gap-x-4 gap-y-2',
             !stage3d && 'invisible',
           )}
           aria-hidden={!stage3d || undefined}
@@ -411,7 +424,7 @@ export function HeroShowcase({
                 {current.title}: read the case study <span aria-hidden="true">→</span>
               </Link>
               <span aria-hidden="true" className="text-[0.8125rem] text-ink-3">
-                <span className="serif-em text-[1.05em]">drag</span> to turn them
+                <span className="serif-em text-[1.05em]">drag</span> to spin, click to open
               </span>
         </div>
 
