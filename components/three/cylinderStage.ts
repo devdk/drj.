@@ -4,9 +4,10 @@ import * as THREE from 'three'
    CYLINDER STAGE — the hero's carousel, in plain three.js
 
    The four featured projects as cards bent around one giant cylinder. The
-   card facing you is the project on stage; the others curve away round the
-   sides and the backs of the far ones show, darkened, through the gaps, so
-   the drum reads as a solid object rather than a strip of images.
+   card facing you is the project on stage. A card fades out as it turns
+   away round the side and is gone by the time it reaches the back, then
+   fades in again as it comes round to the front, so only the cards facing
+   you are ever seen; the two hairline rings keep the drum's shape.
 
    Who moves it:
      1. Tabs     — the hero's tabs (and its auto-cycle) turn the drum to a
@@ -121,24 +122,21 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
      the artwork is not mirrored. */
   const cardGeo = track(new THREE.CylinderGeometry(R, R, H, 64, 1, true, -ARC / 2, ARC))
 
-  /* Opaque with an alpha cut-out for the rounded corners, rather than
-     transparent: opaque surfaces are depth-tested, never depth-sorted, so
-     the cards cannot swap draw order as the drum turns. */
+  /* Outward faces only: there is no inside of the drum to see. The cards
+     are transparent so they can fade, with an alpha cut-out for the rounded
+     corners. Two visible cards never overlap on screen (a card is gone
+     before it could pass behind another), so draw order cannot matter. */
   const fronts: THREE.MeshBasicMaterial[] = []
-  const backs: THREE.MeshBasicMaterial[] = []
   const cards: THREE.Mesh[] = []
   slides.forEach((_, i) => {
-    const front = track(new THREE.MeshBasicMaterial({ alphaTest: 0.5, side: THREE.FrontSide, toneMapped: false, color: 0x000000 }))
-    /* The inside of the drum: the same print seen from behind, dark. */
-    const back = track(new THREE.MeshBasicMaterial({ alphaTest: 0.5, side: THREE.BackSide, toneMapped: false, color: 0x000000 }))
+    const front = track(
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, alphaTest: 0.02, side: THREE.FrontSide, toneMapped: false }),
+    )
     const card = new THREE.Mesh(cardGeo, front)
-    const inner = new THREE.Mesh(cardGeo, back)
     card.rotation.y = i * STEP
-    inner.rotation.y = i * STEP
     card.userData.index = i
-    drum.add(inner, card)
+    drum.add(card)
     fronts.push(front)
-    backs.push(back)
     cards.push(card)
   })
 
@@ -166,9 +164,7 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
       tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
       textures[i] = tex
       fronts[i]!.map = tex
-      backs[i]!.map = tex
-      fronts[i]!.color.set(0xffffff)
-      fronts[i]!.needsUpdate = backs[i]!.needsUpdate = true
+      fronts[i]!.needsUpdate = true
     })
   }
 
@@ -330,12 +326,15 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
     tilt.rotation.z = -0.035 + motion * px * -0.03
     tilt.position.y = -motion * scroll * 0.6
 
-    /* Light falls off round the drum: the front card at full brightness,
-       the sides dimming as they turn away, the inside darker still. */
+    /* Each card by how squarely it faces the camera: full in front, dimming
+       and fading as it turns away, and gone before it is side-on, so the
+       backs of the drum are never seen. Coming round, the same in reverse. */
     for (let i = 0; i < N; i++) {
       const facing = Math.cos(wrap(i * STEP + drum.rotation.y))
-      if (textures[i]) fronts[i]!.color.setScalar(0.3 + 0.7 * smoothstep(-0.1, 0.95, facing))
-      backs[i]!.color.setScalar(textures[i] ? 0.16 : 0)
+      const m = fronts[i]!
+      m.opacity = textures[i] ? smoothstep(0.08, 0.55, facing) : 0
+      m.visible = m.opacity > 0.002
+      m.color.setScalar(0.45 + 0.55 * smoothstep(0.2, 0.95, facing))
     }
 
     renderer.render(scene, camera)

@@ -42,7 +42,7 @@ function Filmstrip({ strip }: { strip: { key: string; label: string } }) {
     </picture>
   )
   return (
-    <div data-scroll-tilt className="relative h-52 overflow-hidden border-b border-hairline bg-canvas py-5">
+    <div className="relative h-52 overflow-hidden border-b border-hairline bg-canvas py-5">
       <div className="cap-strip flex h-full w-max">
         {img(false)}
         {img(true)}

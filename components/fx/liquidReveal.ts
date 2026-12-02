@@ -9,8 +9,8 @@
       soft splat is added at the pointer, stronger the faster it moves.
    2. COMPOSITE. The photo, drawn only where the trail is. The trail's edge is
       cut with moving noise so it reads as a liquid surface rather than a
-      soft brush, the photo is refracted a little along that edge, and a
-      thin light rim traces it.
+      soft brush, and a thin light rim traces it. The photo itself never
+      moves: only the liquid over it flows.
 
    The loop runs only while there is something to draw: it stops a few
    seconds after the last movement and starts again on the next. On a device
@@ -90,7 +90,6 @@ uniform sampler2D trail;
 uniform sampler2D photo;
 uniform vec2 cover;       // scale applied to uv to cover-fit the photo
 uniform vec2 offset;
-uniform vec2 texel;
 uniform float time;
 uniform float aspect;
 uniform float ghost;      // how much of the photo shows untouched
@@ -102,22 +101,13 @@ void main() {
           + snoise(uv * vec2(aspect, 1.0) * 13.0 - time * 0.4) * 0.25;
   float v = t + n * 0.16 * smoothstep(0.0, 0.5, t);
   float mask = smoothstep(0.20, 0.28, v);
-  // Refraction: bend the photo along the trail's slope.
-  float tx = texture2D(trail, uv + vec2(texel.x, 0.0)).r - texture2D(trail, uv - vec2(texel.x, 0.0)).r;
-  float ty = texture2D(trail, uv + vec2(0.0, texel.y)).r - texture2D(trail, uv - vec2(0.0, texel.y)).r;
-  vec2 bend = vec2(tx, ty) * 0.06;
-  vec2 puv = (uv - 0.5) * cover + 0.5 + offset + bend;
+  // The photo never moves: it is sampled at a fixed place, and only the
+  // liquid mask over it flows. (It used to be bent and colour-split along
+  // the trail, which made the picture itself swim.)
+  vec2 puv = (uv - 0.5) * cover + 0.5 + offset;
+  vec3 col = texture2D(photo, vec2(puv.x, 1.0 - puv.y)).rgb;
   // A thin light rim along the liquid edge.
   float rim = smoothstep(0.14, 0.20, v) - smoothstep(0.20, 0.28, v);
-  // The screen: near the liquid edge the red and blue channels separate,
-  // like a display caught mid-refresh; inside, it settles to a clean image.
-  vec2 split = (bend * 3.0 + vec2(0.0025, 0.0)) * (rim + 0.25 * (1.0 - mask));
-  vec2 p0 = vec2(puv.x, 1.0 - puv.y);
-  vec3 col = vec3(
-    texture2D(photo, p0 + vec2(split.x, -split.y)).r,
-    texture2D(photo, p0).g,
-    texture2D(photo, p0 - vec2(split.x, -split.y)).b
-  );
   // Faint scanlines and a slow refresh band, at the canvas's pixel scale.
   float lines = 0.94 + 0.06 * sin(gl_FragCoord.y * 3.14159 / 1.5);
   float band = 1.0 + 0.05 * smoothstep(0.0, 0.08, 0.08 - abs(fract(uv.y * 0.6 - time * 0.07) - 0.5));
@@ -329,7 +319,6 @@ export function createLiquidReveal(
       const fx = opts.focusX ?? 0.5
       gl!.uniform2f(u(viewProg, 'cover'), sx, sy)
       gl!.uniform2f(u(viewProg, 'offset'), (fx - 0.5) * (1 - sx), 0)
-      gl!.uniform2f(u(viewProg, 'texel'), 1.5 / tw, 1.5 / th)
       gl!.uniform1f(u(viewProg, 'time'), time)
       gl!.uniform1f(u(viewProg, 'aspect'), aspect)
       gl!.uniform1f(u(viewProg, 'ghost'), opts.ghost ?? 0.13)

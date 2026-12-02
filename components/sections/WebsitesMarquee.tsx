@@ -85,7 +85,7 @@ export function WebsitesMarquee() {
         </div>
 
         <div data-reveal>
-          <div data-scroll-tilt className="relative overflow-hidden rounded-[var(--radius-xl)] border border-hairline bg-canvas-2 p-2">
+          <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-hairline bg-canvas-2 p-2">
             <ThreeDMarquee images={tilesFor(sites)} className="marquee3d-fade rounded-[calc(var(--radius-xl)-0.5rem)]" />
           </div>
         </div>

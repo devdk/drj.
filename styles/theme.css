@@ -1553,10 +1553,12 @@ html {
   }
 }
 
-/* Scroll tilt (components/layout/ScrollTilt.tsx): media leans back in 3D
-   while the page scrolls, by an angle that follows scroll speed. Only
-   elements marked data-scroll-tilt move; text is never marked. */
-[data-scroll-tilt] {
-  transform: perspective(1400px) rotateX(var(--scroll-tilt, 0deg));
-  transform-origin: 50% 50%;
+/* Scroll tilt (components/layout/ScrollTilt.tsx): while the page scrolls,
+   every section tips back in 3D, all hinged on the screen's midline, by an
+   angle that follows scroll speed. Only while html.is-tilting is set; a
+   still page carries no transform at all. */
+html.is-tilting #main > * {
+  transform: perspective(1100px) rotateX(var(--scroll-tilt, 0deg)) scale(var(--scroll-scale, 1));
+  transform-origin: 50% var(--tilt-origin, 50%);
+  will-change: transform;
 }

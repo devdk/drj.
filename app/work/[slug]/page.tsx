@@ -510,7 +510,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ slug
       {hasFeaturedImage(project.slug) ? (
         <Container>
           <figure className="mb-4">
-            <div data-scroll-tilt>
+            <div>
             <FeaturedImage
               slug={project.slug}
               alt={projectImageAlt(project)}
