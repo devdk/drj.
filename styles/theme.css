@@ -1660,36 +1660,65 @@ html {
 
 /* ==========================================================================
    TWIN — the second screen (AvatarTwin.tsx)
+   The figure is --fh tall and centred; the words start just under his chin
+   (the face occupies the top ~45% of the portrait), pulled up over the
+   shoulders by a negative margin, so the section is shorter than a screen.
    ========================================================================== */
+.twin {
+  --fh: min(62svh, 34rem);
+}
+@media (min-width: 1024px) {
+  .twin {
+    --fh: min(66svh, 38rem);
+  }
+}
+.twin-figure {
+  height: var(--fh);
+  width: calc(var(--fh) * 0.8);
+}
+.twin-photo {
+  /* Head only, feathered to nothing well inside the box on every side. */
+  -webkit-mask-image: radial-gradient(34% 36% at 50% 38%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(34% 36% at 50% 38%, #000 40%, transparent 100%);
+}
+.twin-copy {
+  margin-top: calc(var(--fh) * -0.44);
+}
 .twin-heading {
-  font-size: clamp(2.25rem, 1.2rem + 3.6vw, 4.75rem);
-  line-height: 1.02;
+  font-size: clamp(2rem, 1.1rem + 3vw, 3.75rem);
+  line-height: 1.04;
   letter-spacing: -0.04em;
 }
-/* The lines arrive in step with the figure forming: each waits its own
-   --d once the section is in view. Without JS, or under reduced motion,
-   they are simply there. */
+/* Written letter by letter once the section is in view, each letter after
+   its --c; the line under it and the button follow after --d. Without JS,
+   or under reduced motion, everything is simply there. */
 @media (prefers-reduced-motion: no-preference) {
+  html.js .twin .twin-char {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(4px);
+    transition:
+      opacity 420ms var(--ease-ui),
+      transform 520ms var(--ease-cinematic),
+      filter 420ms var(--ease-ui);
+  }
+  html.js .twin[data-live] .twin-char {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition-delay: var(--c, 0ms);
+  }
   html.js .twin .twin-line {
     opacity: 0;
-    transform: translateY(0.9rem);
-    filter: blur(6px);
+    transform: translateY(0.75rem);
     transition:
-      opacity 900ms var(--ease-cinematic),
-      transform 1100ms var(--ease-cinematic),
-      filter 900ms var(--ease-cinematic);
+      opacity 800ms var(--ease-cinematic),
+      transform 900ms var(--ease-cinematic);
   }
   html.js .twin[data-live] .twin-line {
     opacity: 1;
     transform: none;
-    filter: none;
     transition-delay: var(--d, 0ms);
-  }
-  html.js .twin .twin-photo {
-    opacity: 0;
-    transition: opacity 2400ms var(--ease-cinematic);
-  }
-  html.js .twin[data-live] .twin-photo:not(.opacity-0) {
-    opacity: 0.9;
   }
 }
