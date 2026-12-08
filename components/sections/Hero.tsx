@@ -86,6 +86,7 @@ export function Hero() {
         slug: it.slug,
         accent: ACCENT[it.slug] ?? '#00e2e4',
         image: `/shots/${it.slug}-card.webp`,
+        live: `/shots/${it.slug}-live.webp`,
       }))}
       pill={
         <span className="inline-flex items-center gap-2.5 text-[0.875rem] text-ink-2">
@@ -93,17 +94,15 @@ export function Hero() {
           {site.availability}
         </span>
       }
+      /* One action. The index above it is the way into the work, and the
+         nav carries "Start a project" too, so a second button here was a
+         repeat. */
       actions={
-        <>
-          <MagneticCta>
-            <ButtonLink href="/#chapter-contact" variant="primary" size="lg" data-cursor="START">
-              Start a project
-            </ButtonLink>
-          </MagneticCta>
-          <ButtonLink href="/#chapter-work" variant="secondary" size="lg">
-            See the work
+        <MagneticCta>
+          <ButtonLink href="/#chapter-contact" variant="primary" size="lg" data-cursor="START">
+            Start a project
           </ButtonLink>
-        </>
+        </MagneticCta>
       }
     />
   )

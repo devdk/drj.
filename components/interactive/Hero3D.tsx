@@ -73,6 +73,8 @@ export function Hero3D({
             setReady(true)
             onReady()
           },
+          wideShare: 0.46,
+          demo: window.matchMedia('(hover: hover) and (pointer: fine)').matches,
           onSettle: (i) => handlers.current.onSelect(i),
           onOpen: (i) => handlers.current.onOpen(i),
         })
@@ -88,11 +90,14 @@ export function Hero3D({
         document.addEventListener('visibilitychange', onVisibility)
 
         onScroll = () => {
-          const r = canvas.getBoundingClientRect()
+          /* 0 while the hero fills the screen, rising to 1 as it scrolls
+             up and out. Measured from the hero section, not the canvas:
+             the canvas's own position depends on the layout (on a desktop
+             it starts at the very top of the section). */
+          const section = canvas.closest('section') ?? canvas
+          const r = section.getBoundingClientRect()
           const vh = window.innerHeight || 1
-          /* 0 while the stage sits in its first-screen position, rising to
-             1 as it scrolls up and out. */
-          stage.setScroll((vh * 0.55 - r.top) / (vh * 0.9))
+          stage.setScroll(-r.top / (vh * 0.9))
         }
         window.addEventListener('scroll', onScroll, { passive: true })
         onScroll()

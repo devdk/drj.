@@ -18,7 +18,6 @@ import { Cursor } from '@/components/layout/Cursor'
 import { CommandPaletteLoader } from '@/components/layout/CommandPaletteLoader'
 import { MotionProvider } from '@/components/layout/MotionProvider'
 import { Analytics } from '@/components/layout/Analytics'
-import { ScrollTilt } from '@/components/layout/ScrollTilt'
 
 /* Instrument Serif (SIL OFL): the one contrast face. Used only for emphasis
    inside headings, never for body text, so the italic is the cut that matters
@@ -168,7 +167,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Background />
         <Cursor />
         <MotionProvider />
-        <ScrollTilt />
 
         {/* The chapter hue system. ChapterNarrative writes the active hue onto
             <html>; because those three custom properties are registered with

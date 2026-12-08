@@ -33,6 +33,8 @@ export type CylinderSlide = {
   accent: string
   /** The featured artwork, 16:10. */
   image: string
+  /** The real live site, 16:10: what the cursor uncovers under the artwork. */
+  live?: string
 }
 
 export type CylinderStage = {
@@ -51,6 +53,21 @@ type Options = {
   onSettle: (index: number) => void
   /** The front card was clicked. */
   onOpen: (index: number) => void
+  /** Share of the canvas width the front card fills on a wide canvas
+      (640px wide and landscape). Smaller canvases always use 0.92. */
+  wideShare?: number
+  /** Called every frame with the drum's turning speed (radians/second),
+      and with 0 once it comes to rest. */
+  onSpin?: (speed: number) => void
+  /** Once, shortly after the drum lands, draw one stroke across the front
+      card by itself, so the reveal shows what it does before anyone has to
+      be told. For hover devices; off under reduced motion. */
+  demo?: boolean
+  /** How many times each slide appears round the drum (default 1). */
+  copies?: number
+  /** On a wide canvas, dissolve cards as they turn to the left (where the
+      hero's text is) instead of showing both neighbours. */
+  fadeLeft?: boolean
 }
 
 const TAU = Math.PI * 2
@@ -78,6 +95,117 @@ function cardCanvas(img: HTMLImageElement, w: number, h: number) {
   return c
 }
 
+const NOISE = `
+vec3 permute(vec3 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
+float snoise(vec2 v) {
+  const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+  vec2 i = floor(v + dot(v, C.yy));
+  vec2 x0 = v - i + dot(i, C.xx);
+  vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  vec4 x12 = x0.xyxy + C.xxzz;
+  x12.xy -= i1;
+  i = mod(i, 289.0);
+  vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+  vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+  m = m * m; m = m * m;
+  vec3 x = 2.0 * fract(p * C.www) - 1.0;
+  vec3 h = abs(x) - 0.5;
+  vec3 ox = floor(x + 0.5);
+  vec3 a0 = x - ox;
+  m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+  vec3 g;
+  g.x = a0.x * x0.x + h.x * x0.y;
+  g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+  return 130.0 * dot(m, g);
+}
+`
+
+/* The trail the cursor leaves on the front card, in the card's own UV space
+   (16:10): advected through a slowly turning curl-noise field so it swirls
+   like ink in water, faded each frame, with a soft splat at the pointer that
+   grows with its speed. Same method as the About page's reveal. */
+const TRAIL_FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D prev;
+uniform vec2 pointer;
+uniform vec2 velocity;
+uniform float strength;
+uniform float decay;
+uniform float time;
+${NOISE}
+void main() {
+  vec2 q = vUv * vec2(1.6, 1.0) * 2.4;
+  float e = 0.02;
+  float n1 = snoise(q + vec2(0.0, e) + time * 0.07);
+  float n2 = snoise(q - vec2(0.0, e) + time * 0.07);
+  float n3 = snoise(q + vec2(e, 0.0) + time * 0.07);
+  float n4 = snoise(q - vec2(e, 0.0) + time * 0.07);
+  vec2 curl = vec2(n1 - n2, -(n3 - n4)) / (2.0 * e);
+  vec2 d = (vUv - pointer) * vec2(1.6, 1.0);
+  float near = exp(-dot(d, d) / 0.03);
+  vec2 flow = curl * 0.0012 + velocity * near * 0.4;
+  float v = texture2D(prev, vUv - flow).r * decay;
+  float splat = exp(-dot(d, d) / 0.012) * strength;
+  gl_FragColor = vec4(min(1.0, v + splat), 0.0, 0.0, 1.0);
+}
+`
+
+/* A card: the artwork, and under it the live site, uncovered where the
+   trail is. The liquid edge is cut with moving noise and traced by a thin
+   light rim. The photo layers themselves never move. */
+const CARD_FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D map;
+uniform sampler2D live;
+uniform sampler2D trail;
+uniform float hasMap;
+uniform float hasLive;
+uniform float reveal;
+uniform float opacity;
+uniform float shade;
+uniform float time;
+uniform float echo;       // 1 for the card's reflection in the floor
+${NOISE}
+void main() {
+  if (hasMap < 0.5) discard;
+  vec4 art = texture2D(map, vUv);
+  if (art.a < 0.02) discard;
+  float mask = 0.0;
+  float rim = 0.0;
+  if (reveal > 0.001 && hasLive > 0.5) {
+    float t = texture2D(trail, vUv).r * reveal;
+    vec2 q = vUv * vec2(1.6, 1.0);
+    float n = snoise(q * 5.0 + time * 0.25) * 0.5 + snoise(q * 13.0 - time * 0.4) * 0.25;
+    float v = t + n * 0.16 * smoothstep(0.0, 0.5, t);
+    mask = smoothstep(0.2, 0.28, v);
+    rim = smoothstep(0.13, 0.2, v) - smoothstep(0.2, 0.28, v);
+  }
+  vec3 col = mix(art.rgb, texture2D(live, vUv).rgb, mask) * shade;
+  col += rim * vec3(0.55, 0.62, 0.7);
+  float a = art.a * opacity;
+  if (echo > 0.5) {
+    // The reflection: strongest where the card meets the floor, gone
+    // within half the card's height, and a little darker than the card.
+    col *= 0.7;
+    a *= 0.34 * pow(max(0.0, 1.0 - vUv.y * 1.8), 2.0);
+    if (a < 0.003) discard;
+  }
+  gl_FragColor = vec4(col, a);
+  #include <colorspace_fragment>
+}
+`
+
+const QUAD_VERT = `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+`
+const CARD_VERT = `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`
+
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
@@ -91,7 +219,14 @@ function loadImage(src: string) {
 export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): CylinderStage {
   const { slides, reducedMotion } = opts
   const N = slides.length
-  const STEP = TAU / N
+  /* Each project can go on the drum more than once (`copies`), spaced
+     evenly; a slide's copies are PERIOD apart. The hero uses one copy: two
+     put the neighbours in view but force the front card down to a third of
+     the frame, and the large front card is the point. */
+  const COPIES = Math.max(1, Math.round(opts.copies ?? 1))
+  const SLOTS = N * COPIES
+  const STEP = TAU / SLOTS
+  const PERIOD = N * STEP
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
@@ -104,7 +239,7 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
   const R = 3.2
   /* Each card takes 78% of its share of the circle; the rest is the gap
      through which the far side of the drum shows. */
-  const ARC = STEP * 0.78
+  const ARC = STEP * 0.86
   const H = (R * ARC) / 1.6 // keeps the bent card at the artwork's 16:10
 
   const drum = new THREE.Group()
@@ -124,19 +259,76 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
      are transparent so they can fade, with an alpha cut-out for the rounded
      corners. Two visible cards never overlap on screen (a card is gone
      before it could pass behind another), so draw order cannot matter. */
-  const fronts: THREE.MeshBasicMaterial[] = []
+  /* --- The cursor's trail (ping-pong render targets) ---------------------- */
+  const TW = 320
+  const TH = 200
+  const rtOpts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }
+  const trailA = track(new THREE.WebGLRenderTarget(TW, TH, rtOpts))
+  const trailB = track(new THREE.WebGLRenderTarget(TW, TH, rtOpts))
+  let trailRead = trailA
+  let trailWrite = trailB
+  const trailUniforms = {
+    prev: { value: trailRead.texture as THREE.Texture },
+    pointer: { value: new THREE.Vector2(0.5, 0.5) },
+    velocity: { value: new THREE.Vector2() },
+    strength: { value: 0 },
+    decay: { value: 0.98 },
+    time: { value: 0 },
+  }
+  const trailScene = new THREE.Scene()
+  const trailCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  trailScene.add(
+    new THREE.Mesh(
+      track(new THREE.PlaneGeometry(2, 2)),
+      track(new THREE.ShaderMaterial({ uniforms: trailUniforms, vertexShader: QUAD_VERT, fragmentShader: TRAIL_FRAG, depthTest: false, depthWrite: false })),
+    ),
+  )
+  let trailLive = 0 // time of the last splat; the trail runs for a few seconds after
+  let trailDirty = false
+  function clearTrail() {
+    for (const rt of [trailA, trailB]) {
+      renderer.setRenderTarget(rt)
+      renderer.setClearColor(0x000000, 1)
+      renderer.clear()
+    }
+    renderer.setRenderTarget(null)
+    renderer.setClearColor(0x000000, 0)
+    trailDirty = false
+  }
+
+  const blank = track(new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1))
+  blank.needsUpdate = true
+  const fronts: THREE.ShaderMaterial[] = []
   const cards: THREE.Mesh[] = []
-  slides.forEach((_, i) => {
+  for (let k = 0; k < SLOTS; k++) {
     const front = track(
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, alphaTest: 0.02, side: THREE.FrontSide, toneMapped: false }),
+      new THREE.ShaderMaterial({
+        uniforms: {
+          map: { value: blank },
+          live: { value: blank },
+          trail: { value: trailRead.texture },
+          hasMap: { value: 0 },
+          hasLive: { value: 0 },
+          reveal: { value: 0 },
+          opacity: { value: 0 },
+          shade: { value: 1 },
+          time: { value: 0 },
+          echo: { value: 0 },
+        },
+        vertexShader: CARD_VERT,
+        fragmentShader: CARD_FRAG,
+        transparent: true,
+        side: THREE.FrontSide,
+      }),
     )
     const card = new THREE.Mesh(cardGeo, front)
-    card.rotation.y = i * STEP
-    card.userData.index = i
+    card.rotation.y = k * STEP
+    card.userData.index = k % N
+    card.userData.slot = k
     drum.add(card)
     fronts.push(front)
     cards.push(card)
-  })
+  }
 
   /* The glass body. An open cylinder just inside the cards and a little
      taller than them, drawn before them (so a card always sits on top) and
@@ -145,7 +337,7 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
      and bottom rims, with one soft vertical sheen from a fixed light. The
      tint takes the colour of the project in front. Both faces are drawn,
      the far one fainter, so the drum reads as a hollow glass tube. */
-  const GH = H + 0.7
+  const GH = H + 0.2 // ends at the floor, so the tube stands on it
   const glassUniforms = {
     tint: { value: new THREE.Color(slides[opts.initial]!.accent) },
   }
@@ -177,15 +369,16 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
           vec3 v = normalize(vV);
           float facing = abs(dot(n, v));
           float fres = pow(1.0 - facing, 2.6);
+          float edge = pow(1.0 - facing, 7.0);
           // Rims: a soft brightening at the top and bottom edges of the tube.
-          float rim = smoothstep(0.86, 1.0, vY) + smoothstep(0.14, 0.0, vY);
+          float rim = (smoothstep(0.86, 1.0, vY) + smoothstep(0.14, 0.0, vY)) * (gl_FrontFacing ? 1.0 : 0.0);
           // One soft vertical sheen, from a light up and to the left.
           vec3 l = normalize(vec3(-0.55, 0.35, 0.75));
           float sheen = pow(max(dot(reflect(-l, n), v), 0.0), 18.0);
-          float back = gl_FrontFacing ? 1.0 : 0.45;
-          float a = (0.03 + fres * 0.34 + rim * 0.1 + sheen * 0.2) * back;
+          float back = gl_FrontFacing ? 1.0 : 0.15;
+          float a = (0.01 + fres * 0.12 + edge * 0.5 + rim * 0.1 + sheen * 0.12) * back;
           // Fade out at the very top and bottom, so the tube has no hard end.
-          a *= smoothstep(0.0, 0.06, vY) * smoothstep(1.0, 0.94, vY);
+          a *= smoothstep(0.0, 0.1, vY) * smoothstep(1.0, 0.9, vY);
           vec3 col = mix(vec3(1.0), tint, 0.35) * (0.8 + 0.6 * sheen);
           gl_FragColor = vec4(col, a);
         }
@@ -198,6 +391,40 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
   cards.forEach((c) => (c.renderOrder = 1))
   const tintTarget = new THREE.Color(slides[opts.initial]!.accent)
 
+  /* --- The floor and the reflection -------------------------------------- *
+     The drum stands on a dark, glossy floor just below the cards and is
+     reflected in it: each card again, mirrored about the floor, fading out
+     within half its height. The reflection's materials share the cards'
+     uniforms (images, trail, reveal, shade), so it shows exactly what the
+     card shows, live site and all; only its own opacity and the echo flag
+     differ. Never picked by the pointer. */
+  const FLOOR = -H / 2 - 0.1
+  const mirror = new THREE.Group()
+  mirror.scale.y = -1
+  mirror.position.y = 2 * FLOOR
+  tilt.add(mirror)
+  const echoes: THREE.Mesh[] = []
+  const echoMats: THREE.ShaderMaterial[] = []
+  for (let k = 0; k < SLOTS; k++) {
+    const src = fronts[k]!
+    const mat = track(
+      new THREE.ShaderMaterial({
+        uniforms: { ...src.uniforms, opacity: { value: 0 }, echo: { value: 1 } },
+        vertexShader: CARD_VERT,
+        fragmentShader: CARD_FRAG,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.FrontSide,
+      }),
+    )
+    const echo = new THREE.Mesh(cardGeo, mat)
+    echo.rotation.y = k * STEP
+    echo.renderOrder = 1
+    mirror.add(echo)
+    echoes.push(echo)
+    echoMats.push(mat)
+  }
+
   /* --- Textures, front card first -------------------------------------- */
   const textures: (THREE.Texture | null)[] = slides.map(() => null)
   function load(i: number) {
@@ -208,8 +435,33 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
       tex.colorSpace = THREE.SRGBColorSpace
       tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
       textures[i] = tex
-      fronts[i]!.map = tex
-      fronts[i]!.needsUpdate = true
+      for (let k = i; k < SLOTS; k += N) {
+        fronts[k]!.uniforms.map!.value = tex
+        fronts[k]!.uniforms.hasMap!.value = 1
+      }
+    })
+  }
+  const liveLoader = new THREE.TextureLoader()
+  function loadLive(i: number) {
+    const src = slides[i]!.live
+    if (!src) return Promise.resolve()
+    return new Promise<void>((resolve) => {
+      liveLoader.load(
+        src,
+        (tex) => {
+          if (disposed) return resolve()
+          track(tex)
+          tex.colorSpace = THREE.SRGBColorSpace
+          tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+          for (let k = i; k < SLOTS; k += N) {
+            fronts[k]!.uniforms.live!.value = tex
+            fronts[k]!.uniforms.hasLive!.value = 1
+          }
+          resolve()
+        },
+        undefined,
+        () => resolve(),
+      )
     })
   }
 
@@ -218,8 +470,11 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
   /* `angle` is the drum's rotation; card i faces the camera at -i·STEP. It is
      kept continuous (never wrapped), so turning from the last card to the
      first goes forwards rather than spinning back through the others. */
-  let angle = -current * STEP
-  let target = angle
+  let target = -current * STEP
+  /* The entrance: the drum starts a card and a half round and spins in,
+     cards arriving from the right, to land on the first project as the
+     hero's sentence finishes rising. Once, and not under reduced motion. */
+  let angle = reducedMotion ? target : target + STEP * 1.5
   let velocity = 0
   let dragging = false
   let dragMoved = 0
@@ -234,11 +489,12 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
   let raf = 0
   let disposed = false
   let ready = false
+  let fadeLeft = false
 
   /** The equivalent of card i's resting angle nearest to where the drum is. */
   const restFor = (i: number) => {
     const base = -i * STEP
-    return base + TAU * Math.round((angle - base) / TAU)
+    return base + PERIOD * Math.round((angle - base) / PERIOD)
   }
   /** The card nearest the front for a given drum angle. */
   const indexAt = (a: number) => ((Math.round(-a / STEP) % N) + N) % N
@@ -251,18 +507,24 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
     renderer.setSize(w, h, false)
     const aspect = w / h
     camera.aspect = aspect
+    /* Phone framing (card filling the width, aimed higher) for a small or
+       portrait canvas; the wide framing for anything else. Decided by size
+       as well as shape, so a big near-square canvas on a desktop does not
+       get the phone framing. */
+    const compact = w < 640 || aspect < 1
+    fadeLeft = !compact && Boolean(opts.fadeLeft)
     /* Distance so the front card's chord fills a set share of the width:
        about 60% on a wide screen, nearly all of it on a narrow one. */
     const chord = 2 * R * Math.sin(ARC / 2)
-    const share = aspect < 1.2 ? 0.92 : 0.62
+    const share = compact ? 0.92 : (opts.wideShare ?? 0.62)
     const halfTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
     const dist = chord / share / (2 * halfTan * aspect)
     /* …and never so close that the card is taller than the frame. */
-    const distH = H / 0.66 / (2 * halfTan)
+    const distH = H / (compact ? 0.66 : 0.72) / (2 * halfTan)
     camera.position.set(0, 0.5, R + Math.max(dist, distH))
     /* Aim between the axis and the front card, so the card in front sits
        in the middle of the frame with the far side of the drum above it. */
-    camera.lookAt(0, aspect < 1.2 ? -0.08 : -0.32, R * 0.55)
+    camera.lookAt(0, compact ? -0.08 : -0.32, R * 0.55)
     camera.updateProjectionMatrix()
   }
   const ro = new ResizeObserver(resize)
@@ -292,14 +554,46 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
       lastT = now
       kick()
     } else {
-      canvas.style.cursor = hit(e) !== null ? 'pointer' : 'grab'
+      const found = pick(e)
+      canvas.style.cursor = found ? 'pointer' : 'grab'
+      /* The site cursor's label: LIVE over the card in front (whose live
+         site the pointer is uncovering), DRAG elsewhere on the drum. */
+      const onFront = Boolean(found && found.object.userData.index === current && frontSlot(found.object.userData.slot as number))
+      canvas.dataset.cursor = onFront && slides[current]!.live ? 'LIVE' : 'DRAG'
+      /* Over the card in front: paint the trail at that point on the card. */
+      if (found && found.object.userData.index === current && found.uv && frontSlot(found.object.userData.slot as number)) {
+        const u = found.uv
+        const now = performance.now()
+        const p = trailUniforms.pointer.value
+        const vx = u.x - p.x
+        const vy = u.y - p.y
+        const fresh = now - lastSplat > 120
+        p.set(u.x, u.y)
+        trailUniforms.velocity.value.set(fresh ? 0 : vx, fresh ? 0 : vy)
+        const speed = Math.hypot(vx * 1.6, vy)
+        trailUniforms.strength.value = Math.min(0.9, 0.22 + (fresh ? 0 : speed * 14))
+        lastSplat = now
+        trailLive = now
+        realTouch = now
+        kick()
+      }
     }
   }
-  function hit(e: PointerEvent): number | null {
+  let realTouch = -1e9
+  let demoStart = 0
+  let lastSplat = -1e9
+  /** True when slot k is the card squarely facing the camera. */
+  function frontSlot(k: number) {
+    return Math.cos(wrap(k * STEP + drum.rotation.y)) > 0.97
+  }
+  function pick(e: PointerEvent) {
     const r = canvas.getBoundingClientRect()
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1))
     ray.setFromCamera(ndc, camera)
-    const found = ray.intersectObjects(cards, false)[0]
+    return ray.intersectObjects(cards, false).find((h) => (h.object as THREE.Mesh).visible) ?? null
+  }
+  function hit(e: PointerEvent): number | null {
+    const found = pick(e)
     return found ? (found.object.userData.index as number) : null
   }
   function onPointerDown(e: PointerEvent) {
@@ -322,6 +616,7 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
       if (i === null) return
       if (i === current) opts.onOpen(i)
       else {
+        trailDirty = true
         current = i
         target = restFor(i)
         opts.onSettle(i)
@@ -332,9 +627,10 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
     /* Carry the throw, then settle on the nearest card. */
     const landing = angle + velocity * 14
     const i = indexAt(landing)
+    if (i !== current) trailDirty = true
     current = i
     const base = -i * STEP
-    target = base + TAU * Math.round((landing - base) / TAU)
+    target = base + PERIOD * Math.round((landing - base) / PERIOD)
     opts.onSettle(i)
     kick()
   }
@@ -347,6 +643,8 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
 
   /* --- Loop -------------------------------------------------------------- */
   let last = performance.now()
+  const start = last
+  let prevRot = 0
   function frame() {
     raf = 0
     if (disposed) return
@@ -367,6 +665,10 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
     py += (pointerY - py) * lk
 
     drum.rotation.y = angle + motion * scroll * 0.55
+    mirror.rotation.y = drum.rotation.y
+    const spinSpeed = dt > 0 ? (drum.rotation.y - prevRot) / dt : 0
+    prevRot = drum.rotation.y
+    opts.onSpin?.(spinSpeed)
     tilt.rotation.x = 0.06 + motion * (py * 0.05 + scroll * 0.28)
     tilt.rotation.z = -0.035 + motion * px * -0.03
     tilt.position.y = -motion * scroll * 0.6
@@ -375,23 +677,75 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
     tintTarget.set(slides[current]!.accent)
     glassUniforms.tint.value.lerp(tintTarget, 1 - Math.exp(-dt * 4))
 
+    /* The demonstration stroke: a pointer that is not there, drawn across
+       the card along a gentle S, as if someone had just swept a hand over
+       it. It stops the moment a real pointer touches the card. */
+    if (demoStart > 0) {
+      const p = (now - demoStart) / 1500
+      if (p >= 1 || now - realTouch < 1000) demoStart = 0
+      else if (p > 0) {
+        const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2
+        const x = 0.12 + 0.76 * e
+        const y = 0.5 + Math.sin(e * Math.PI * 2) * 0.16
+        const ptr = trailUniforms.pointer.value
+        trailUniforms.velocity.value.set(x - ptr.x, y - ptr.y)
+        ptr.set(x, y)
+        trailUniforms.strength.value = 0.55
+        lastSplat = now
+        trailLive = now
+      }
+    }
+
+    /* The trail: advance it while it is still fading out. */
+    const trailOn = now - trailLive < 4500 || demoStart > 0
+    if (trailDirty) clearTrail()
+    if (trailOn) {
+      const t = (now - start) / 1000
+      trailUniforms.prev.value = trailRead.texture
+      trailUniforms.time.value = t
+      trailUniforms.decay.value = Math.pow(0.982, dt * 60)
+      if (now - lastSplat > 60) trailUniforms.strength.value = 0
+      renderer.setRenderTarget(trailWrite)
+      renderer.render(trailScene, trailCam)
+      renderer.setRenderTarget(null)
+      const swap = trailRead
+      trailRead = trailWrite
+      trailWrite = swap
+      trailUniforms.velocity.value.multiplyScalar(0.8)
+    }
+    const time = (now - start) / 1000
+
     /* Each card by how squarely it faces the camera: full in front, dimming
        and fading as it turns away, and gone before it is side-on, so the
        backs of the drum are never seen. Coming round, the same in reverse. */
-    for (let i = 0; i < N; i++) {
-      const facing = Math.cos(wrap(i * STEP + drum.rotation.y))
-      const m = fronts[i]!
-      m.opacity = textures[i] ? smoothstep(0.08, 0.55, facing) : 0
-      m.visible = m.opacity > 0.002
-      m.color.setScalar(0.45 + 0.55 * smoothstep(0.2, 0.95, facing))
+    for (let k = 0; k < SLOTS; k++) {
+      const theta = wrap(k * STEP + drum.rotation.y)
+      const facing = Math.cos(theta)
+      /* Which side of the drum the card is on, as seen: +1 right, -1 left. */
+      const side = Math.sin(theta)
+      let o = smoothstep(0.45, 0.98, facing)
+      /* On a wide canvas the left of the drum is under the sentence, so a
+         card turning that way dissolves before it gets there. */
+      if (fadeLeft) o *= smoothstep(-0.42, -0.05, side)
+      const m = fronts[k]!
+      const u = m.uniforms
+      u.opacity!.value = textures[k % N] ? o : 0
+      cards[k]!.visible = u.opacity!.value > 0.002
+      echoMats[k]!.uniforms.opacity!.value = u.opacity!.value
+      echoes[k]!.visible = cards[k]!.visible
+      u.shade!.value = 0.4 + 0.6 * smoothstep(0.78, 0.995, facing)
+      u.reveal!.value = k % N === current ? smoothstep(0.9, 0.99, facing) : 0
+      u.trail!.value = trailRead.texture
+      u.time!.value = time
     }
 
     renderer.render(scene, camera)
 
     const tint = glassUniforms.tint.value
     const tintDone = Math.abs(tint.r - tintTarget.r) + Math.abs(tint.g - tintTarget.g) + Math.abs(tint.b - tintTarget.b) < 0.004
-    const settled = tintDone && !dragging && Math.abs(target - angle) < 0.0005 && Math.abs(px - pointerX) < 0.001 && Math.abs(py - pointerY) < 0.001
+    const settled = !trailOn && tintDone && !dragging && Math.abs(target - angle) < 0.0005 && Math.abs(px - pointerX) < 0.001 && Math.abs(py - pointerY) < 0.001
     if (visible && !settled) raf = requestAnimationFrame(frame)
+    else opts.onSpin?.(0)
   }
   function kick() {
     if (!raf && visible && !disposed) {
@@ -408,7 +762,16 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
       ready = true
       kick()
       opts.onReady()
-      return Promise.all(slides.map((_, i) => load(i).then(kick)))
+      clearTrail()
+      /* After the entrance has landed: the one demonstration stroke. */
+      if (opts.demo && !reducedMotion) {
+        window.setTimeout(() => {
+          if (disposed) return
+          demoStart = performance.now()
+          kick()
+        }, 1500)
+      }
+      return Promise.all(slides.map((_, i) => Promise.all([load(i), loadLive(i)]).then(kick)))
     })
     .catch(() => {})
 
@@ -417,6 +780,8 @@ export function createCylinderStage(canvas: HTMLCanvasElement, opts: Options): C
       if (!slides[index] || index === current) return
       current = index
       target = restFor(index)
+      trailDirty = true
+      trailLive = 0
       if (ready) kick()
     },
     setScroll(progress) {

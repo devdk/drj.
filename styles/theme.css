@@ -1553,12 +1553,143 @@ html {
   }
 }
 
-/* Scroll tilt (components/layout/ScrollTilt.tsx): while the page scrolls,
-   every section tips back in 3D, all hinged on the screen's midline, by an
-   angle that follows scroll speed. Only while html.is-tilting is set; a
-   still page carries no transform at all. */
-html.is-tilting #main > * {
-  transform: perspective(1100px) rotateX(var(--scroll-tilt, 0deg)) scale(var(--scroll-scale, 1));
-  transform-origin: 50% var(--tilt-origin, 50%);
-  will-change: transform;
+
+/* The hero sentence (HeroShowcase.tsx): two centred lines, sized by width
+   and by height, so the whole scene fits one screen on a short laptop. */
+.hero-sentence {
+  font-size: clamp(2.1rem, min(6.4vw, 6.2svh), 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.hero-word .serif-em {
+  font-size: 1.16em;
+  line-height: 0.9;
+}
+
+/* ==========================================================================
+   WHAT I BUILD — the bands (CapabilityBands.tsx)
+   ========================================================================== */
+.cap-title {
+  font-size: clamp(2.5rem, 1rem + 6.4vw, 7.25rem);
+  transition: color 300ms var(--ease-ui);
+}
+.cap-title.cap-title-sm {
+  font-size: clamp(1.75rem, 0.9rem + 3.2vw, 3.75rem);
+}
+.cap-title.is-open {
+  color: var(--color-ink);
+}
+/* The open row's name, filled with its own screens (tablet and up; on a
+   phone the letters are too small to carry pictures). A faint ink lift
+   keeps dark parts of a screenshot from vanishing into the page, the ink
+   underneath shows through the gaps between screenshots, and a hairline
+   outline keeps every letter's edge. */
+@media (min-width: 768px) {
+  .cap-title.is-open[style*='--strip'] {
+    color: transparent;
+    background-color: var(--color-ink-2);
+    background-image: linear-gradient(rgb(244 246 247 / 0.24), rgb(244 246 247 / 0.24)), var(--strip);
+    background-size: 100% 100%, auto 150%;
+    background-position: 0 0, 0 50%;
+    background-repeat: no-repeat, repeat-x;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-stroke: 1px rgb(244 246 247 / 0.35);
+    padding-right: 0.06em;
+  }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .cap-title.is-open[style*='--strip'] {
+    animation: cap-text-pan 38s linear infinite;
+  }
+}
+@keyframes cap-text-pan {
+  to {
+    background-position: 0 0, -2400px 50%;
+  }
+}
+
+.cap-panel {
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 650ms var(--ease-cinematic);
+}
+.cap-band[data-open] .cap-panel {
+  grid-template-rows: 1fr;
+}
+.cap-panel > div > div {
+  opacity: 0;
+  transform: translateY(0.75rem);
+  transition: opacity 400ms var(--ease-ui), transform 650ms var(--ease-cinematic);
+}
+.cap-band[data-open] .cap-panel > div > div {
+  opacity: 1;
+  transform: none;
+  transition-delay: 120ms;
+}
+
+/* Automation: the outcome of each pipeline is always lit; the steps light
+   one after another while the row is open. */
+.cap-pipe li:last-child .cap-step {
+  border-color: var(--color-accent);
+  color: var(--color-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cap-band[data-open] .cap-pipe li:not(:last-child) .cap-step {
+    animation: cap-lit 2.8s var(--ease-ui) infinite;
+    animation-delay: calc(var(--s) * 0.55s + var(--row) * 0.3s);
+  }
+}
+@keyframes cap-lit {
+  0%,
+  24% {
+    border-color: var(--color-accent);
+    color: var(--color-ink);
+  }
+  34%,
+  100% {
+    border-color: var(--color-hairline-strong);
+    color: var(--color-ink-2);
+  }
+}
+
+/* The open band's screens run off the right edge of the page: from the
+   content's right edge to the viewport's (the section clips the overflow). */
+.cap-strip-wrap {
+  margin-right: calc(min(50vw, calc(var(--container-content) / 2)) - 50vw - var(--spacing-gutter));
+}
+
+/* ==========================================================================
+   TWIN — the second screen (AvatarTwin.tsx)
+   ========================================================================== */
+.twin-heading {
+  font-size: clamp(2.25rem, 1.2rem + 3.6vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+/* The lines arrive in step with the figure forming: each waits its own
+   --d once the section is in view. Without JS, or under reduced motion,
+   they are simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .twin .twin-line {
+    opacity: 0;
+    transform: translateY(0.9rem);
+    filter: blur(6px);
+    transition:
+      opacity 900ms var(--ease-cinematic),
+      transform 1100ms var(--ease-cinematic),
+      filter 900ms var(--ease-cinematic);
+  }
+  html.js .twin[data-live] .twin-line {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition-delay: var(--d, 0ms);
+  }
+  html.js .twin .twin-photo {
+    opacity: 0;
+    transition: opacity 2400ms var(--ease-cinematic);
+  }
+  html.js .twin[data-live] .twin-photo:not(.opacity-0) {
+    opacity: 0.9;
+  }
 }

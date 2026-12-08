@@ -160,8 +160,8 @@ export function HeroShowcase({
 
   function onTabKey(event: React.KeyboardEvent) {
     let next: number | null = null
-    if (event.key === 'ArrowRight') next = (active + 1) % n
-    if (event.key === 'ArrowLeft') next = (active - 1 + n) % n
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (active + 1) % n
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (active - 1 + n) % n
     if (event.key === 'Home') next = 0
     if (event.key === 'End') next = n - 1
     if (next === null) return
@@ -186,14 +186,21 @@ export function HeroShowcase({
       ref={sectionRef}
       id="chapter-identity"
       onPointerMove={onPointerMove}
-      className="hero-section relative overflow-hidden pt-28 sm:pt-36"
-      /* The light behind the devices takes the colour of the project on
-         stage (a registered property, so it fades between them). */
+      className="hero-section relative isolate flex min-h-[100svh] flex-col overflow-hidden lg:h-[100svh] lg:min-h-[40rem]"
+      /* The light and glass of the drum take the colour of the project in
+         front (a registered property, so it fades between them). */
       style={stageSlides?.[active] ? ({ '--stage-accent': stageSlides[active]!.accent } as React.CSSProperties) : undefined}
     >
+      {/* ── The scene ──────────────────────────────────────────────────────
+          One centred stage, read top to bottom: the sentence, the drum, the
+          projects. The drum stands on a dark, glossy floor and is reflected
+          in it, so it has a place to be rather than floating. On the card in
+          front, the cursor melts the artwork away to show the real live site
+          underneath: the pitch on top, the proof beneath it, and the
+          reflection shows the same. Nothing else is in the scene. */}
 
-      <Container className="relative">
-        <div data-hero-fade style={{ '--hero-index': 0 } as React.CSSProperties} className="mb-9">
+      <Container className="relative z-20 pt-28 text-center sm:pt-32">
+        <div data-hero-fade style={{ '--hero-index': 0 } as React.CSSProperties} className="mb-5 flex justify-center">
           {pill}
         </div>
 
@@ -204,81 +211,134 @@ export function HeroShowcase({
           I build the {listOf(items.map((it) => plural(it.word)))} businesses run on.
         </h1>
 
-        <p
-          aria-hidden="true"
-          className="relative font-medium text-ink"
-          style={{
-            /* The minimum is set by the longest framed word on a 390px phone:
-               "I build the platform" must fit one line, because line one is
-               nowrap — wrapping would make the headline jump every time the
-               word changed. */
-            fontSize: 'clamp(2rem, 0.6rem + 6vw, 6.25rem)',
-            lineHeight: 0.98,
-            letterSpacing: '-0.045em',
-          }}
-        >
-          {/* Each line in its own mask, so it rises into place. Padded so the
-              frame's corner handles are not clipped by the mask. */}
-          <span data-hero-line className="block overflow-hidden px-1 pb-[0.09em] pt-[0.14em]" style={{ '--hero-index': 0 } as React.CSSProperties}>
-            <span className="block whitespace-nowrap">
-              <span>I build the </span>
-              <span
-                className="relative inline-block align-baseline text-ink transition-[width] duration-[650ms] ease-[var(--ease-cinematic)]"
-                style={widths ? { width: `${widths[active]}px` } : undefined}
-              >
-                {/* Holds the line height and, before measurement, the width. */}
-                <span className="invisible">{current.word}</span>
+        <p aria-hidden="true" className="hero-sentence mx-auto font-medium text-ink">
+          <span data-hero-line className="block overflow-hidden pb-[0.08em] pt-[0.1em]" style={{ '--hero-index': 0 } as React.CSSProperties}>
+            <span className="block">
+              I build the{' '}
+              <span className="hero-word relative inline-grid text-left align-baseline">
+                {/* Every word in the same grid cell: the cell is as wide as
+                    the longest, so the sentence never reflows as it changes. */}
                 {items.map((it, i) => (
                   <span
                     key={it.word}
                     className={cx(
-                      'absolute left-0 top-0 whitespace-nowrap transition-[opacity,transform,filter] duration-[650ms] ease-[var(--ease-cinematic)]',
-                      i === active
-                        ? 'translate-y-0 opacity-100 blur-0'
-                        : 'translate-y-[0.32em] opacity-0 blur-[6px]',
+                      'col-start-1 row-start-1 overflow-hidden whitespace-nowrap pb-[0.08em]',
                     )}
                   >
-                    <em className="serif-em">{it.word}</em>
+                    {/* Letter by letter: each letter rises in after the one
+                        before it, and falls away the same way. */}
+                    <em className="serif-em">
+                      {Array.from(it.word).map((ch, c) => (
+                        <span
+                          key={c}
+                          className={cx(
+                            'inline-block transition-[transform,opacity] duration-[650ms] ease-[var(--ease-cinematic)]',
+                            i === active ? 'translate-y-0 opacity-100' : 'translate-y-[0.45em] opacity-0',
+                          )}
+                          style={{ transitionDelay: `${i === active ? 120 + c * 38 : c * 18}ms` }}
+                        >
+                          {ch}
+                        </span>
+                      ))}
+                    </em>
                   </span>
                 ))}
               </span>
             </span>
           </span>
-          <span data-hero-line className="block overflow-hidden px-1 pb-[0.1em]" style={{ '--hero-index': 1 } as React.CSSProperties}>
+          <span data-hero-line className="block overflow-hidden pb-[0.1em]" style={{ '--hero-index': 1 } as React.CSSProperties}>
             <span className="block">your business runs on.</span>
           </span>
-
-          {/* The measurer: every word, in the headline's own font, invisible. */}
-          <span className="pointer-events-none invisible absolute left-0 top-0 whitespace-nowrap">
-            {items.map((it, i) => (
-              <span
-                key={it.word}
-                ref={(node) => {
-                  measureRefs.current[i] = node
-                }}
-                className="serif-em inline-block"
-              >
-                {it.word}
-              </span>
-            ))}
-          </span>
         </p>
+      </Container>
 
+      {/* ── The stage ─────────────────────────────────────────────────────
+          Full width. In flow on a phone; on a desktop it fills the middle of
+          the screen, its top running up behind the sentence. */}
+      <div
+        data-hero-fade
+        style={{ '--hero-index': 2 } as React.CSSProperties}
+        className="hero-stage-wrap relative z-10 mt-2 lg:-mt-[7svh] lg:min-h-0 lg:flex-1"
+      >
+        <div aria-hidden="true" className="hero-stage-light pointer-events-none absolute inset-x-[22%] inset-y-[10%] rounded-full opacity-50 blur-3xl" />
+        <div
+          id="hero-stage"
+          role="tabpanel"
+          aria-labelledby={`hero-tab-${current.slug}`}
+          className="relative aspect-[6/5] w-full [perspective:2200px] sm:aspect-[16/9] lg:absolute lg:inset-0 lg:aspect-auto"
+        >
+          {stageSlides ? (
+            <Hero3D
+              slides={stageSlides}
+              active={active}
+              onReady={() => setStage3d(true)}
+              onSelect={(i) => choose(i)}
+              onOpen={(i) => {
+                const href = items[i]?.href
+                if (href) router.push(href)
+              }}
+            />
+          ) : null}
+
+          {/* Touch only: on a mouse the drum demonstrates its reveal by
+              itself, and the cursor's own label (LIVE / DRAG) does the rest. */}
+          {stage3d ? (
+            <p aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-1 z-10 text-center text-[0.8125rem] text-ink-3 [@media(hover:hover)]:hidden">
+              <span className="serif-em text-[1.05em] text-ink-2">drag</span> to spin
+            </p>
+          ) : null}
+
+          {/* The deck: the server-rendered poster for no-JS, no-WebGL and
+              the first second, sized and placed like the drum's front card
+              so the hand-over is a cross-fade, not a jump. */}
+          <div
+            className="absolute left-1/2 top-1/2 aspect-[16/10] w-[88%] -translate-x-1/2 -translate-y-1/2 transition-opacity duration-700 sm:w-[60%] lg:w-[min(40%,calc(58%*1.6))]"
+            style={stage3d ? { opacity: 0, pointerEvents: 'none' } : undefined}
+            aria-hidden={stage3d || undefined}
+            inert={stage3d || undefined}
+          >
+            {items.map((it, i) => {
+              const depth = (i - active + n) % n
+              const front = depth === 0
+              return (
+                <div
+                  key={it.slug}
+                  data-depth={depth}
+                  data-leaving={leaving === i && !front ? '' : undefined}
+                  aria-hidden={!front}
+                  inert={!front}
+                  className="hero-card absolute inset-0"
+                >
+                  <Tilt className="h-full rounded-[var(--radius-lg)]">
+                    <Link
+                      href={it.href ?? '/#chapter-work'}
+                      aria-label={`${it.title} — ${it.meta}. Read the case study`}
+                      className="block h-full overflow-hidden rounded-[var(--radius-lg)] bg-canvas-2 shadow-[0_50px_140px_-40px_rgb(0_0_0/0.95)]"
+                    >
+                      {it.visual}
+                    </Link>
+                  </Tilt>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* ── The projects, and what to do next ────────────────────────────── */}
+      <Container className="relative z-20 pb-8 pt-4 lg:pb-9">
         <div
           data-hero-fade
-          style={{ '--hero-index': 2 } as React.CSSProperties}
-          className="mt-11 flex flex-wrap items-end justify-between gap-x-10 gap-y-8"
+          style={{ '--hero-index': 3 } as React.CSSProperties}
+          className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"
         >
-          <div className="flex flex-wrap items-center gap-3">{actions}</div>
-
-          {/* ── Tabs: which project, how long until the next ───────────── */}
           <div
             role="tablist"
             aria-label="Featured projects"
             onKeyDown={onTabKey}
             onPointerEnter={() => setHovering(true)}
             onPointerLeave={() => setHovering(false)}
-            className="flex w-full items-stretch gap-1 sm:w-auto"
+            className="grid grid-cols-2 gap-x-6 sm:grid-cols-4 lg:w-[34rem]"
           >
             {items.map((it, i) => {
               const selected = i === active
@@ -295,31 +355,26 @@ export function HeroShowcase({
                   aria-controls="hero-stage"
                   tabIndex={selected ? 0 : -1}
                   onClick={() => choose(i)}
-                  className="group relative min-w-0 flex-1 px-1.5 pb-3.5 pt-1 text-left sm:w-[8.5rem] sm:flex-none sm:px-3"
+                  className="group relative py-3 text-left"
                 >
-                  <span
-                    className={cx(
-                      'block truncate text-[0.75rem] capitalize transition-colors duration-300',
-                      selected ? 'text-accent-bright' : 'text-ink-3',
-                    )}
-                  >
+                  <span className={cx('block text-[0.75rem] capitalize transition-colors duration-300', selected ? 'text-ink-2' : 'text-ink-3')}>
                     {it.word}
                   </span>
                   <span
                     className={cx(
-                      'mt-0.5 block truncate whitespace-nowrap text-[0.75rem] leading-snug transition-colors duration-300 sm:text-[0.875rem]',
-                      selected ? 'text-ink' : 'text-ink-2 group-hover:text-ink',
+                      'mt-0.5 block truncate text-[0.9375rem] font-medium transition-colors duration-300',
+                      selected ? 'text-ink' : 'text-ink-3 group-hover:text-ink-2',
                     )}
                   >
                     {it.title}
                   </span>
-                  <span aria-hidden="true" className="absolute inset-x-1.5 bottom-0 h-0.5 sm:inset-x-3 overflow-hidden rounded-full bg-hairline-strong">
+                  <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px overflow-hidden bg-hairline-strong">
                     {selected ? (
                       mode === 'auto' ? (
                         <span
                           key={cycle}
                           onAnimationEnd={advance}
-                          className="hero-progress block h-full rounded-full bg-accent-bright"
+                          className="hero-progress block h-full bg-ink"
                           style={
                             {
                               '--hold': `${HOLD_MS}ms`,
@@ -328,7 +383,7 @@ export function HeroShowcase({
                           }
                         />
                       ) : (
-                        <span className="block h-full rounded-full bg-accent-bright" />
+                        <span className="block h-full bg-ink" />
                       )
                     ) : null}
                   </span>
@@ -336,103 +391,22 @@ export function HeroShowcase({
               )
             })}
           </div>
-        </div>
-      </Container>
 
-      {/* ── The stage: a deck, the chosen project in front ──────────────── */}
-      <div
-        data-hero-fade
-        style={{ '--hero-index': 3 } as React.CSSProperties}
-        className="relative mx-auto mt-14 max-w-[1240px] px-4 sm:mt-16 sm:px-8"
-      >
-        <div
-          aria-hidden="true"
-          className="hero-stage-light pointer-events-none absolute inset-x-[8%] top-[6%] h-[75%] rounded-full opacity-60 blur-3xl"
-        />
-
-        <div
-          id="hero-stage"
-          role="tabpanel"
-          aria-labelledby={`hero-tab-${current.slug}`}
-          className="relative aspect-square [perspective:2200px] sm:mt-[3%] sm:aspect-[16/10]"
-        >
-          {stageSlides ? (
-            <Hero3D
-              slides={stageSlides}
-              active={active}
-              onReady={() => setStage3d(true)}
-              onSelect={(i) => choose(i)}
-              onOpen={(i) => {
-                const href = items[i]?.href
-                if (href) router.push(href)
-              }}
-            />
-          ) : null}
-
-          {/* Once the devices are on stage, the deck is retired from sight and
-              from the accessibility tree; one plain link to the case study
-              takes its place, below. */}
-          <div
-            className="absolute inset-0 transition-opacity duration-700"
-            style={stage3d ? { opacity: 0, pointerEvents: 'none' } : undefined}
-            aria-hidden={stage3d || undefined}
-            inert={stage3d || undefined}
-          >
-          {items.map((it, i) => {
-            const depth = (i - active + n) % n
-            const front = depth === 0
-            return (
-              <div
-                key={it.slug}
-                data-depth={depth}
-                data-leaving={leaving === i && !front ? '' : undefined}
-                aria-hidden={!front}
-                inert={!front}
-                className="hero-card absolute inset-0"
-              >
-                <Tilt className="h-full rounded-[var(--radius-xl)]">
-                  <Link
-                    href={it.href ?? '/#chapter-work'}
-                    aria-label={`${it.title} — ${it.meta}. Read the case study`}
-                    className="block h-full overflow-hidden rounded-[var(--radius-xl)] border border-hairline-strong bg-canvas-2 shadow-[0_50px_140px_-40px_rgb(0_0_0/0.95)]"
-                  >
-                    {it.visual}
-                  </Link>
-                </Tilt>
-              </div>
-            )
-          })}
-          </div>
-
-        </div>
-
-        {/* Under the devices, in flow, with its row reserved from the start so
-            nothing moves when the 3D arrives. Until then the deck's own link
-            does this job and the row stays empty. */}
-        <div
-          className={cx(
-            'relative z-[60] mt-2 flex min-h-11 flex-wrap items-center justify-center gap-x-4 gap-y-2',
-            !stage3d && 'invisible',
-          )}
-          aria-hidden={!stage3d || undefined}
-          inert={!stage3d || undefined}
-        >
-              <Link
-                href={current.href ?? '/#chapter-work'}
-                className="inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-canvas-2/80 px-4 py-2 text-[0.875rem] text-ink backdrop-blur transition-colors hover:border-accent"
-              >
-                {current.title}: read the case study <span aria-hidden="true">→</span>
-              </Link>
-              <span aria-hidden="true" className="text-[0.8125rem] text-ink-3">
-                <span className="serif-em text-[1.05em]">drag</span> to spin, click to open
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link
+              href={current.href ?? '/#chapter-work'}
+              className="group inline-flex items-center gap-2 text-[0.9375rem] text-ink-2 transition-colors hover:text-ink"
+            >
+              {current.title} case study
+              <span aria-hidden="true" className="transition-transform duration-[var(--duration-micro)] group-hover:translate-x-0.5">
+                &rarr;
               </span>
+            </Link>
+            {actions}
+          </div>
         </div>
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-50 h-32 bg-gradient-to-b from-transparent to-canvas"
-        />
-      </div>
+      </Container>
     </section>
   )
 }

@@ -1,4 +1,5 @@
 import { Hero } from '@/components/sections/Hero'
+import { Twin } from '@/components/sections/Twin'
 import { Evidence } from '@/components/sections/Evidence'
 import { Clients } from '@/components/sections/Clients'
 import { WorkingTogether } from '@/components/sections/WorkingTogether'
@@ -83,6 +84,7 @@ export default function Home() {
         ]}
       />
       <Hero />
+      <Twin />
       <Clients />
       <Capabilities />
       <WorkShowcase />
